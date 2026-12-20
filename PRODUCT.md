@@ -52,7 +52,7 @@ Constraints:
 - Repairs always move, never delete, and stay reversible.
 - The bundled manifest can become stale after a game update; the UI must say so.
 - Self-update checks GitHub Releases for a newer tag, downloads the `*-setup.exe` asset, verifies its SHA-256 when GitHub reports a digest, and runs the installer silently. The repo is `update_repo` in config or `VW_UPDATE_REPO` (default `Gvx14/VW-Launcher`).
-- MVP has no central backend: no Discord news feed, no Discord login, no whitelist. Everything runs on the player's machine and talks only to the FiveM server's own status endpoints (`/info.json`, `/players.json`).
+- MVP has no central backend: no Discord news feed, no Discord login, no whitelist. Everything runs on the player's machine. Server status defaults to the Cfx.re public server list entry for join code `vqj3ymq` (`frontend.cfx-services.net/api/servers/single/vqj3ymq`); a direct FiveM server URL (`/info.json`, `/players.json`) still works when set in `status_url`.
 - Source lives at `https://github.com/Gvx14/VW-Launcher`; installers are published in its GitHub Releases, never committed to git.
 
 ## Brand Commitments

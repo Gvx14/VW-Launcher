@@ -10,7 +10,7 @@ Launcher สำหรับเซิร์ฟเวอร์ FiveM roleplay **VW
 
 ## ฟีเจอร์ปัจจุบัน
 
-- **หน้าแรก (Home)**: สถานะเซิร์ฟเวอร์จริงจาก FiveM (`/info.json`, `/players.json`) ทุก 15 วินาที, จำนวนผู้เล่น/ความจุ, กราฟเวลาเล่นย้อนหลัง 7 วัน, ปุ่มเล่นเชื่อมต่อ FiveM และแจ้งเตือนเมื่อไฟล์เกมยังไม่ถูกตรวจ
+- **หน้าแรก (Home)**: สถานะเซิร์ฟเวอร์จริงจากรายการเซิร์ฟเวอร์สาธารณะของ Cfx.re (`frontend.cfx-services.net/api/servers/single/vqj3ymq`) ทุก 15 วินาที, จำนวนผู้เล่น/ความจุ, กราฟเวลาเล่นย้อนหลัง 7 วัน, ปุ่มเล่นเชื่อมต่อ FiveM และแจ้งเตือนเมื่อไฟล์เกมยังไม่ถูกตรวจ
 - **โซนระบบ (System)**
   - **Files**: ตรวจไฟล์เกมเทียบ manifest ฝังในแอป (418 ไฟล์, build 3258) แสดงไฟล์ขาด/เปลี่ยน/ล้าสมัย และเตือนเมื่อ manifest อาจเก่ากว่าตัวเกม
   - **Mods / ReShade**: หน้ายังเป็นที่วางแผนไว้ ยังไม่มีการติดตั้งมอดหรือเลือกพรีเซ็ต ReShade (ไม่แจกไบนารี ReShade)
@@ -84,9 +84,9 @@ cargo test -p vw-core
 
 ไฟล์ `%APPDATA%\VWLauncher\config.json` เก็บภาษา, เป้าหมายเซิร์ฟเวอร์ (`host`, `status_url`, `label`), ตำแหน่ง FiveM (`five_m_root`) และ repo สำหรับอัปเดต (`update_repo`)
 
-- `status_url` ค่าเริ่มต้น `http://127.0.0.1:30120` (อ่าน `/info.json`, `/players.json` จากเซิร์ฟเวอร์ FiveM โดยตรง)
+- `status_url` ค่าเริ่มต้น `https://frontend.cfx-services.net/api/servers/single/vqj3ymq` (อ่านรายการเซิร์ฟเวอร์สาธารณะของ Cfx.re ตาม join code; ถ้าตั้งเป็น URL เซิร์ฟเวอร์ FiveM ตรง ๆ จะอ่าน `/info.json`, `/players.json` แทน)
 - `update_repo` ค่าเริ่มต้น `Gvx14/VW-Launcher` เปลี่ยนได้ผ่าน config หรือ env `VW_UPDATE_REPO=owner/name`
-- `VW_UPDATE_API_BASE` ใช้ชี้ GitHub API จำลองสำหรับทดสอบ (ค่าเริ่มต้น `https://api.github.com`)
+- `VW_UPDATE_API_BASE` ใช้ชี้ GitHub API จำลองสำหรับทดสอบ (ค่าเริ่มต้น `https://api.github.com`) — รัน mock ได้ด้วย `npm run mock:update` ดูขั้นตอนใน [docs/RELEASING.md](docs/RELEASING.md)
 - `VW_CONFIG_DIR` ใช้เปลี่ยนโฟลเดอร์ config สำหรับทดสอบ
 
 ## เอกสารเพิ่มเติม

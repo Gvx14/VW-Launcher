@@ -3932,7 +3932,7 @@ dependencies = [
 
 [[package]]
 name = "vw-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3941,7 +3941,7 @@ dependencies = [
 
 [[package]]
 name = "vw-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "reqwest 0.12.28",
  "serde",
@@ -3953,7 +3953,7 @@ dependencies = [
 
 [[package]]
 name = "vw-launcher"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",

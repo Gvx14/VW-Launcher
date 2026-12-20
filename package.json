@@ -1,13 +1,14 @@
 {
   "name": "vw-launcher",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "mock:update": "node scripts/mock-update-server.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

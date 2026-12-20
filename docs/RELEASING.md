@@ -142,6 +142,60 @@ sha256sum "target/release/bundle/nsis/VW Launcher_1.0.1_x64-setup.exe"
 
 ถ้าไม่ต้องการติดตั้งทับเครื่อง ให้ข้ามข้อ 3 และตรวจแค่แถบแจ้งเตือน
 
+## ทดสอบด้วย mock server (ไม่ต้องมี release จริง)
+
+สคริปต์ `scripts/mock-update-server.mjs` จำลอง GitHub Releases API และไฟล์ติดตั้งให้ในเครื่อง
+ค่าเริ่มต้นจะอ่านเวอร์ชันจาก `package.json` แล้วตั้งเวอร์ชัน mock เป็นเลขถัดไป (เช่น `1.0.0` → `1.0.1`)
+
+1. เปิด Vite dev server (ถ้าใช้ debug exe):
+
+   ```bash
+   npm run dev
+   ```
+
+2. เปิด mock server ในอีกหน้าต่าง:
+
+   ```bash
+   npm run mock:update
+   # ตัวเลือกเพิ่มเติม:
+   # npm run mock:update -- --port 8799 --version 1.0.1
+   # npm run mock:update -- --no-digest   (asset ไม่มี digest)
+   # npm run mock:update -- --bad-name    (ชื่อไฟล์เป็น .msi → ต้องขึ้น error)
+   ```
+
+3. รัน launcher ชี้ไปที่ mock:
+
+   ```bash
+   # Git Bash
+   VW_UPDATE_API_BASE=http://127.0.0.1:8799 ./target/debug/vw-launcher.exe
+   ```
+
+   ```powershell
+   # PowerShell
+   $env:VW_UPDATE_API_BASE = "http://127.0.0.1:8799"
+   .\target\debug\vw-launcher.exe
+   ```
+
+4. ผลที่ควรเห็น:
+
+   | กรณี | ผลที่คาดหวัง |
+   | --- | --- |
+   | ค่าเริ่มต้น | แถบ "มีเวอร์ชันใหม่ X.Y.Z" + ปุ่ม "อัปเดตตอนนี้" |
+   | `--no-digest` | ขึ้นแถบแจ้งเตือนเหมือนกัน (ข้ามการตรวจ checksum) |
+   | `--bad-name` | กด "ตรวจอัปเดต" แล้วขึ้น "อัปเดตไม่สำเร็จ" พร้อมข้อความ `release has no Windows setup asset` |
+
+   ถ้าต้องการทดสอบดาวน์โหลดกับ mock ให้กด "อัปเดตตอนนี้": แอปจะดาวน์โหลดไฟล์ dummy,
+   ตรวจ SHA-256 (เมื่อมี digest), สั่งเปิดไฟล์ติดตั้งผ่าน PowerShell แล้วปิดตัวเอง
+   ไฟล์ที่ดาวน์โหลดจะอยู่ที่ `%APPDATA%\VWLauncher\update\`
+
+5. ตรวจ API ของ mock ตรง ๆ ด้วย:
+
+   ```bash
+   curl http://127.0.0.1:8799/repos/Gvx14/VW-Launcher/releases/latest
+   ```
+
+กด `Ctrl+C` เพื่อหยุด mock server
+
 ## หมายเหตุสำหรับผู้ดูแล
 
 - **repo ปลายทาง**: ค่าเริ่มต้น `Gvx14/VW-Launcher` เปลี่ยนได้ที่ `update_repo` ใน

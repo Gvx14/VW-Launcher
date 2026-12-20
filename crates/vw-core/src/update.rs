@@ -250,6 +250,36 @@ mod tests {
     }
 
     #[test]
+    fn asset_without_digest_is_allowed() {
+        let mut release = release_json();
+        release["assets"][1].as_object_mut().unwrap().remove("digest");
+        let parsed = parse_release(&release, "0.1.0").unwrap();
+        assert!(parsed.info.available);
+        assert_eq!(parsed.sha256, None);
+        assert_eq!(parsed.asset_name, "VW Launcher_0.2.0_x64-setup.exe");
+    }
+
+    #[test]
+    fn rejects_assets_with_wrong_file_name() {
+        for name in [
+            "VW Launcher_0.2.0_x64.msi",
+            "VW Launcher_0.2.0_x64-setup.zip",
+            "VW Launcher_0.2.0_x64.exe",
+            "setup.exe",
+        ] {
+            let mut release = release_json();
+            release["assets"] = json!([
+                { "name": name, "browser_download_url": "https://example.test/file", "size": 10 }
+            ]);
+            let error = parse_release(&release, "0.1.0").unwrap_err();
+            assert!(
+                matches!(error, crate::error::Error::Update(_)),
+                "{name} should be rejected"
+            );
+        }
+    }
+
+    #[test]
     fn picks_installer_with_version() {
         let assets = vec![
             json!({ "name": "VW Launcher_0.1.0_x64-setup.exe" }),
