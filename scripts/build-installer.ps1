@@ -28,4 +28,4 @@ Write-Host "Compiling installer with $iscc ..."
 & $iscc "src-tauri\inno\installer.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed." }
 
-Write-Host "Installer built: src-tauri\target\release\bundle\inno\VW.Launcher_1.0.2_x64-setup.exe"
+Write-Host "Installer built: src-tauri\target\release\bundle\inno\VW.Launcher_*_x64-setup.exe"
