@@ -114,7 +114,7 @@ fn parse_release(release: &Value, current: &str) -> Result<Release> {
     })
 }
 
-/// Pick the NSIS setup executable from the release assets.
+/// Pick the setup executable from the release assets.
 fn pick_installer<'a>(assets: &'a [Value], version: &str) -> Option<&'a Value> {
     let mut candidates: Vec<&Value> = assets
         .iter()

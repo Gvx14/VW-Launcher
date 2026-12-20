@@ -259,7 +259,7 @@ async fn update_install(app: tauri::AppHandle) -> CommandResult<()> {
 fn launch_installer(path: &std::path::Path) -> CommandResult<()> {
     // Wait for this process to exit so the installer can replace the exe.
     let script = format!(
-        "Wait-Process -Id {} -ErrorAction SilentlyContinue; Start-Process -FilePath $env:VW_UPDATE_INSTALLER -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'",
+        "Wait-Process -Id {} -ErrorAction SilentlyContinue; Start-Process -FilePath $env:VW_UPDATE_INSTALLER -ArgumentList '/VERYSILENT /NORESTART'",
         std::process::id()
     );
     std::process::Command::new("powershell")

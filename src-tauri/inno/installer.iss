@@ -42,9 +42,6 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait
 
-[Registry]
-; FiveMRoot is written in code (CurStepChanged) from the chosen folder.
-
 [Code]
 var
   FiveMPage: TWizardPage;
