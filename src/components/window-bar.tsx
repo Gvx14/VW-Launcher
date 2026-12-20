@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Maximize2, Minus, Minimize2, X } from "lucide-react";
+import { Maximize2, Minus, Minimize2, RefreshCw, X } from "lucide-react";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { cn } from "@/lib/utils";
 import mark from "@/assets/logo-mark.png";
 import type { Copy, Language } from "@/i18n";
 
@@ -9,10 +10,16 @@ export function WindowBar({
   language,
   onToggleLanguage,
   t,
+  updateStatusText,
+  updateBusy,
+  onCheckUpdate,
 }: {
   language: Language;
   onToggleLanguage: () => void;
   t: Copy;
+  updateStatusText: string;
+  updateBusy: boolean;
+  onCheckUpdate: () => void;
 }) {
   const appWindow = getCurrentWindow();
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -52,7 +59,25 @@ export function WindowBar({
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
+        {updateStatusText ? (
+          <span
+            className="max-w-[170px] truncate text-[11px] text-foreground/55"
+            title={updateStatusText}
+          >
+            {updateStatusText}
+          </span>
+        ) : null}
+        <button
+          type="button"
+          onClick={onCheckUpdate}
+          disabled={updateBusy}
+          aria-label={updateStatusText || t.updateCheck}
+          title={updateStatusText || t.updateCheck}
+          className="flex size-7 items-center justify-center text-foreground/45 transition-colors hover:text-foreground disabled:opacity-50"
+        >
+          <RefreshCw className={cn("size-[15px]", updateBusy && "animate-spin")} />
+        </button>
         <AnimatedThemeToggler
           aria-label={t.themeToggle}
           title={t.themeToggle}

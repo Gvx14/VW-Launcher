@@ -318,6 +318,14 @@ export default function App() {
   const updateErrorDetail =
     update.status === "error" ? update.error.replace(/^update failed:\s*/i, "") : "";
 
+  const applyInstall = (next: InstallView) => {
+    setInstall(next);
+    setReport(null);
+    setReportAt(null);
+    void loadLog();
+    void api.diagnose().then(setDiagnosis).catch(() => setDiagnosis(null));
+  };
+
   const copyReport = async () => {
     const text = buildReport({
       t,
@@ -365,6 +373,9 @@ export default function App() {
           language={language}
           onToggleLanguage={() => void toggleLanguage()}
           t={t}
+          updateStatusText={updateStatusText}
+          updateBusy={update.status === "checking" || update.status === "downloading"}
+          onCheckUpdate={() => void checkUpdate()}
         />
 
         {update.status === "available" || update.status === "error" ? (
@@ -491,9 +502,7 @@ export default function App() {
               onRefreshLog={() => void refreshLog()}
               reportCopied={reportCopied}
               onCopyReport={() => void copyReport()}
-              updateStatusText={updateStatusText}
-              updateBusy={update.status === "checking" || update.status === "downloading"}
-              onCheckUpdate={() => void checkUpdate()}
+              onInstallChange={applyInstall}
             />
           )}
             </motion.div>
@@ -501,6 +510,11 @@ export default function App() {
         </main>
 
         <PageDock page={page} onPage={setPage} t={t} />
+        {page === "home" && version ? (
+          <span className="tabular pointer-events-none absolute right-4 bottom-4 z-20 text-[10px] font-semibold tracking-[0.14em] text-foreground/45 uppercase select-text">
+            v{version}
+          </span>
+        ) : null}
       </div>
     </div>
   );

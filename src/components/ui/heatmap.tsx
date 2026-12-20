@@ -56,19 +56,19 @@ export function Heatmap({
         </div>
       </div>
 
-      <div className="heat-rows flex min-h-0 flex-1 flex-col gap-[3px]">
+      <div className="heat-rows flex flex-col gap-[3px]">
         {values.map((row, r) => (
-          <div key={rows[r] ?? r} className="grid min-h-0 flex-1 grid-cols-[30px_1fr] items-stretch gap-x-2">
+          <div key={rows[r] ?? r} className="grid grid-cols-[30px_1fr] items-center gap-x-2">
             <span className="tabular self-center whitespace-nowrap text-[9.5px] tracking-[0.08em] text-muted-foreground uppercase">
               {rows[r]}
             </span>
-            <div className="grid h-full grid-cols-[repeat(24,minmax(0,1fr))] gap-[3px]">
+            <div className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-[3px]">
               {row.map((value, h) => (
                 <span
                   key={h}
                   onMouseEnter={() => onHover?.({ row: r, hour: h, value })}
                   className={cn(
-                    "heat-cell block h-full min-h-[22px] rounded-[3px] transition-[transform,box-shadow] duration-150",
+                    "heat-cell block rounded-[3px] transition-[transform,box-shadow] duration-150",
                     value === null ? "bg-foreground/[0.045]" : "border border-foreground/[0.04]",
                     hovered?.row === r &&
                       hovered?.hour === h &&

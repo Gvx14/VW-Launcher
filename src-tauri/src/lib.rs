@@ -1,5 +1,6 @@
 use serde::Serialize;
 use tauri::Emitter;
+use tauri_plugin_dialog::DialogExt;
 use vw_core::{config, connect, diagnose, install::Install, logs, manifest, repair, server, update};
 
 type CommandResult<T> = Result<T, String>;
@@ -33,14 +34,8 @@ fn install() -> Option<Install> {
     }
 }
 
-#[tauri::command]
-fn app_version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
-}
-
-#[tauri::command]
-fn install_info() -> InstallView {
-    match install() {
+fn install_view(install: Option<Install>) -> InstallView {
+    match install {
         Some(install) => InstallView {
             found: true,
             install: Some(install),
@@ -50,6 +45,73 @@ fn install_info() -> InstallView {
             install: None,
         },
     }
+}
+
+#[tauri::command]
+async fn pick_path(
+    app: tauri::AppHandle,
+    kind: String,
+    title: String,
+    default_path: Option<String>,
+) -> CommandResult<Option<String>> {
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        let mut builder = app.dialog().file().set_title(title);
+        if let Some(current) = default_path.filter(|value| !value.trim().is_empty()) {
+            let current = std::path::PathBuf::from(current);
+            let folder = if current.is_dir() {
+                Some(current)
+            } else {
+                current.parent().map(std::path::Path::to_path_buf)
+            };
+            if let Some(folder) = folder.filter(|folder| folder.is_dir()) {
+                builder = builder.set_directory(folder);
+            }
+        }
+        if kind == "file" {
+            builder = builder.add_filter("FiveM", &["exe"]);
+        }
+        let chosen = if kind == "file" {
+            builder.blocking_pick_file()
+        } else {
+            builder.blocking_pick_folder()
+        };
+        chosen
+            .and_then(|path| path.into_path().ok())
+            .map(|path| path.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+    Ok(picked)
+}
+
+#[tauri::command]
+fn set_fivem_root(path: String) -> CommandResult<InstallView> {
+    let root = std::path::PathBuf::from(path);
+    let install = Install::at(&root).map_err(|error| error.to_string())?;
+    let mut current = config::load();
+    current.five_m_root = Some(root.clone());
+    config::save(&current).map_err(|error| error.to_string())?;
+    let _ = vw_core::install::remember_root(&root);
+    Ok(install_view(Some(install)))
+}
+
+#[tauri::command]
+fn set_game_path(path: String) -> CommandResult<InstallView> {
+    let existing = install().ok_or_else(|| "FiveM install not found".to_string())?;
+    existing
+        .set_game_path(std::path::Path::new(&path))
+        .map_err(|error| error.to_string())?;
+    Ok(install_view(install()))
+}
+
+#[tauri::command]
+fn app_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
+#[tauri::command]
+fn install_info() -> InstallView {
+    install_view(install())
 }
 
 #[tauri::command]
@@ -366,9 +428,13 @@ fn launch_installer(_path: &std::path::Path) -> CommandResult<()> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             app_version,
             install_info,
+            pick_path,
+            set_fivem_root,
+            set_game_path,
             check_files,
             play,
             read_log,

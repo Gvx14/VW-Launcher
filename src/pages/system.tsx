@@ -31,7 +31,7 @@ import type { Copy } from "@/i18n";
 
 const RESHADE_URL = "https://reshade.me/";
 
-type ErrorCode = "openFolder" | "openUrl" | "repairPlan" | "repairApply";
+type ErrorCode = "openFolder" | "openUrl" | "repairPlan" | "repairApply" | "setPath";
 
 const errorText = (code: ErrorCode, t: Copy) =>
   code === "openFolder"
@@ -40,7 +40,9 @@ const errorText = (code: ErrorCode, t: Copy) =>
       ? t.errOpenUrl
       : code === "repairPlan"
         ? t.errRepairPlan
-        : t.errRepairApply;
+        : code === "setPath"
+          ? t.errSetPath
+          : t.errRepairApply;
 
 export function SystemPage({
   t,
@@ -59,9 +61,7 @@ export function SystemPage({
   onRefreshLog,
   reportCopied,
   onCopyReport,
-  updateStatusText,
-  updateBusy,
-  onCheckUpdate,
+  onInstallChange,
 }: {
   t: Copy;
   install: InstallView | null;
@@ -79,9 +79,7 @@ export function SystemPage({
   onRefreshLog: () => void;
   reportCopied: boolean;
   onCopyReport: () => void;
-  updateStatusText: string;
-  updateBusy: boolean;
-  onCheckUpdate: () => void;
+  onInstallChange: (install: InstallView) => void;
 }) {
   const [plan, setPlan] = useState<RepairPlan | null>(null);
   const [planning, setPlanning] = useState(false);
@@ -107,6 +105,39 @@ export function SystemPage({
         code: "openFolder",
         detail: String(cause),
         retry: () => void openPath(path),
+      });
+    }
+  };
+
+  const browseInstall = async (kind: "fivem" | "game" | "executable") => {
+    setError(null);
+    try {
+      const current =
+        kind === "game"
+          ? (installData?.game_path ?? installData?.root_dir)
+          : kind === "executable"
+            ? installData?.executable
+            : (installData?.root_dir ?? installData?.app_dir);
+      const title =
+        kind === "game" ? t.gamePath : kind === "executable" ? t.executable : t.fivemPath;
+      const picked = await api.pickPath(kind === "executable" ? "file" : "folder", title, current);
+      if (!picked) return;
+      let next: InstallView;
+      if (kind === "game") {
+        next = await api.setGamePath(picked);
+      } else {
+        const root =
+          kind === "executable"
+            ? picked.replace(/[\\/][^\\/]+$/, "")
+            : picked;
+        next = await api.setFiveMRoot(root);
+      }
+      onInstallChange(next);
+    } catch (cause) {
+      setError({
+        code: "setPath",
+        detail: String(cause),
+        retry: () => void browseInstall(kind),
       });
     }
   };
@@ -295,21 +326,45 @@ export function SystemPage({
                   value={installData?.app_dir ?? "—"}
                   title={installData?.app_dir ?? ""}
                   wrap
-                  copy={{ label: t.copyPath, done: t.copied }}
+                  browse={{ label: t.browse, onClick: () => void browseInstall("fivem") }}
+                  open={
+                    installData?.app_dir
+                      ? { label: t.openFolder, onClick: () => void openPath(installData.app_dir) }
+                      : undefined
+                  }
                 />
                 <Field
                   label={t.gamePath}
                   value={installData?.game_path ?? "—"}
                   title={installData?.game_path ?? ""}
                   wrap
-                  copy={{ label: t.copyPath, done: t.copied }}
+                  browse={
+                    installData
+                      ? { label: t.browse, onClick: () => void browseInstall("game") }
+                      : undefined
+                  }
+                  open={
+                    installData?.game_path
+                      ? {
+                          label: t.openFolder,
+                          onClick: () => {
+                            if (installData?.game_path) void openPath(installData.game_path);
+                          },
+                        }
+                      : undefined
+                  }
                 />
                 <Field
                   label={t.executable}
                   value={installData?.executable ?? "—"}
                   title={installData?.executable ?? ""}
                   wrap
-                  copy={{ label: t.copyPath, done: t.copied }}
+                  browse={{ label: t.browse, onClick: () => void browseInstall("executable") }}
+                  open={
+                    installData?.root_dir
+                      ? { label: t.openFolder, onClick: () => void openPath(installData.root_dir) }
+                      : undefined
+                  }
                 />
                 <Field
                   label={t.edition}
@@ -321,26 +376,12 @@ export function SystemPage({
                   value={config?.server.host ?? "—"}
                   copy={{ label: t.copyPath, done: t.copied }}
                 />
-                <Field
-                  label={t.statusUrl}
-                  value={config?.server.status_url ?? "—"}
-                  copy={{ label: t.copyPath, done: t.copied }}
-                />
               </dl>
               <div className="mt-auto flex items-center justify-between gap-4 border-t border-border pt-4">
                 <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-foreground/60">
                   {t.pathsHint}
                 </p>
                 <div className="flex shrink-0 items-center gap-2">
-                  {updateStatusText ? (
-                    <span className="max-w-[180px] truncate text-[11px] text-foreground/60" title={updateStatusText}>
-                      {updateStatusText}
-                    </span>
-                  ) : null}
-                  <Button variant="outline" size="sm" onClick={onCheckUpdate} disabled={updateBusy}>
-                    <RefreshCw className={cn(updateBusy && "animate-spin")} />
-                    {updateBusy ? t.updateChecking : t.updateCheck}
-                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

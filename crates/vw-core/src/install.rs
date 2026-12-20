@@ -62,6 +62,74 @@ impl Install {
     pub fn logs_dir(&self) -> PathBuf {
         self.app_dir.join("logs")
     }
+
+    /// Write a new GTA V folder into FiveM's own CitizenFX.ini.
+    pub fn set_game_path(&self, game_dir: &Path) -> Result<()> {
+        if !game_dir.is_dir() {
+            return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "folder not found").into());
+        }
+        let ini_path = self.app_dir.join("CitizenFX.ini");
+        let text = std::fs::read_to_string(&ini_path)?;
+        let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
+        let value = game_dir.display().to_string();
+        let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+        let mut section = String::new();
+        let mut game_section: Option<usize> = None;
+        let mut iv_index: Option<usize> = None;
+        for (index, line) in lines.iter().enumerate() {
+            let trimmed = line.trim();
+            if trimmed.starts_with('[') && trimmed.ends_with(']') {
+                section = trimmed[1..trimmed.len() - 1].trim().to_lowercase();
+                if section == "game" && game_section.is_none() {
+                    game_section = Some(index);
+                }
+                continue;
+            }
+            if section == "game" && iv_index.is_none() {
+                if let Some((key, _)) = trimmed.split_once('=') {
+                    if key.trim().eq_ignore_ascii_case("IVPath") {
+                        iv_index = Some(index);
+                    }
+                }
+            }
+        }
+        match iv_index {
+            Some(index) => lines[index] = format!("IVPath={value}"),
+            None => match game_section {
+                Some(index) => lines.insert(index + 1, format!("IVPath={value}")),
+                None => {
+                    lines.push("[Game]".to_string());
+                    lines.push(format!("IVPath={value}"));
+                }
+            },
+        }
+        let mut out = lines.join(newline);
+        if text.ends_with('\n') {
+            out.push_str(newline);
+        }
+        std::fs::write(&ini_path, out)?;
+        Ok(())
+    }
+}
+
+/// Save the FiveM folder chosen by the player for the installer setup page.
+#[cfg(windows)]
+pub fn remember_root(path: &Path) -> Result<()> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    use winreg::RegKey;
+
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    let (key, _) = hkcu
+        .create_subkey("Software\\VWLauncher")
+        .map_err(std::io::Error::other)?;
+    key.set_value("FiveMRoot", &path.to_string_lossy().to_string())
+        .map_err(std::io::Error::other)?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn remember_root(_path: &Path) -> Result<()> {
+    Ok(())
 }
 
 pub fn root_dir() -> Result<PathBuf> {

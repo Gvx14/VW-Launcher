@@ -271,6 +271,11 @@ html[data-window-state="paused"] *::after {
   container-type: size;
 }
 
+/* Cap the row height so the grid stays compact on tall windows. */
+.heat-cell {
+  height: clamp(22px, 7.2cqh, 36px);
+}
+
 @container (max-height: 300px) {
   .heat-head {
     margin-bottom: 0.375rem;

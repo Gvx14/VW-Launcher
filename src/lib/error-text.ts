@@ -11,6 +11,7 @@ export function describeError(raw: string | undefined, t: Copy): string | undefi
 
   if (/manifest/i.test(text)) return t.errManifest;
   if (/install not found/i.test(text)) return t.errInstallMissing;
+  if (/folder not found/i.test(text)) return t.errFolderMissing;
   if (/no logs found/i.test(text)) return t.errNoLog;
   if (/network error/i.test(text)) return t.errNetwork;
 

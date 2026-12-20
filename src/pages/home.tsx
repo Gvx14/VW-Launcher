@@ -164,7 +164,7 @@ export function Home({
                   {t.joinCode}
                 </ThaiText>
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="min-w-0 truncate font-display text-[21px] leading-none font-semibold tracking-[0.03em] text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)] select-text">
+                  <span className="min-w-0 truncate pb-0.5 font-display text-[21px] leading-[1.25] font-semibold tracking-[0.03em] text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)] select-text">
                     {joinCode}
                   </span>
                   {joinCode !== "—" ? (
@@ -383,7 +383,7 @@ export function Home({
                 {t.bandUnit}
               </ThaiText>
             </div>
-            <div className="mt-2 flex min-h-0 flex-1 flex-col items-center justify-center">
+            <div className="mt-2 flex flex-col items-center">
               <PlayBands
                 values={presence.values}
                 labels={{
@@ -396,7 +396,7 @@ export function Home({
             </div>
 
             {/* Server capacity: a full-width panel with a ring and the figures beside it. */}
-            <div className="flex shrink-0 items-center gap-3.5 rounded-[8px] bg-background/60 px-3 py-2.5">
+            <div className="mt-4 flex shrink-0 items-center gap-3.5 rounded-[8px] bg-background/60 px-3 py-2.5">
               <CircularProgress
                 value={hasCapacity ? percent : 0}
                 size={70}

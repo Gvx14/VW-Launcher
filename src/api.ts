@@ -83,6 +83,10 @@ export interface RepairOutcome {
 export const api = {
   appVersion: () => invoke<string>("app_version"),
   installInfo: () => invoke<InstallView>("install_info"),
+  pickPath: (kind: "folder" | "file", title: string, defaultPath?: string | null) =>
+    invoke<string | null>("pick_path", { kind, title, defaultPath: defaultPath ?? null }),
+  setFiveMRoot: (path: string) => invoke<InstallView>("set_fivem_root", { path }),
+  setGamePath: (path: string) => invoke<InstallView>("set_game_path", { path }),
   checkFiles: (verifyHash = false) => invoke<CheckReport>("check_files", { verifyHash }),
   play: () => invoke<string>("play"),
   readLog: (lines = 120) => invoke<LogView | null>("read_log", { lines }),

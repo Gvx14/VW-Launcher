@@ -95,6 +95,10 @@ export interface Copy {
   retry: string;
   copyPath: string;
   copied: string;
+  browse: string;
+  openFolder: string;
+  errSetPath: string;
+  errFolderMissing: string;
   statusJustNow: string;
   statusAgo: string;
   refreshStatus: string;
@@ -256,6 +260,10 @@ export const dictionaries: Record<Language, Copy> = {
     retry: "ลองใหม่",
     copyPath: "คัดลอกพาธ",
     copied: "คัดลอกแล้ว",
+    browse: "เลือกใหม่",
+    openFolder: "เปิดโฟลเดอร์",
+    errSetPath: "บันทึกตำแหน่งใหม่ไม่สำเร็จ",
+    errFolderMissing: "ไม่พบโฟลเดอร์ที่เลือก",
     statusJustNow: "ตรวจเมื่อสักครู่",
     statusAgo: "ตรวจเมื่อ {n} วิที่แล้ว",
     refreshStatus: "ตรวจสถานะใหม่",
@@ -425,6 +433,10 @@ export const dictionaries: Record<Language, Copy> = {
     retry: "Try again",
     copyPath: "Copy path",
     copied: "Copied",
+    browse: "Browse",
+    openFolder: "Open folder",
+    errSetPath: "Could not save the new folder",
+    errFolderMissing: "The chosen folder was not found",
     statusJustNow: "Checked just now",
     statusAgo: "Checked {n}s ago",
     refreshStatus: "Check status again",
