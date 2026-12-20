@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
 import bandPhoto from "@/assets/band-photo.webp";
+import { AppIntro } from "@/components/app-intro";
 import { PageDock, type Page } from "@/components/page-dock";
 import { WindowBar } from "@/components/window-bar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Home } from "@/pages/home";
+import { SetupPage } from "@/pages/setup";
 import { SystemPage } from "@/pages/system";
-import { api, type CheckReport, type Config, type Diagnosis, type InstallView, type LogView, type Status, type UpdateInfo } from "@/api";
+import { api, type CheckReport, type Config, type Diagnosis, type InstallView, type LogView, type Status, type UpdateInfo, type UpdateProgress, type UpdateState } from "@/api";
 import { dictionaries, type Language } from "@/i18n";
 import { buildPresenceGrid, readSamples, recordSample } from "@/lib/presence";
 import { describeError } from "@/lib/error-text";
@@ -22,23 +24,10 @@ interface Notice {
   detail?: string;
 }
 
-type UpdateStage = "downloading" | "verifying" | "installing";
-
-interface UpdateProgress {
-  stage: UpdateStage;
-  received: number;
-  total: number;
-}
-
-type UpdateState =
-  | { status: "idle" }
-  | { status: "checking" }
-  | { status: "up-to-date"; info: UpdateInfo }
-  | { status: "available"; info: UpdateInfo }
-  | { status: "downloading"; info: UpdateInfo; stage: UpdateStage; received: number; total: number }
-  | { status: "error"; error: string };
+type Boot = "loading" | "setup" | "intro" | "app";
 
 export default function App() {
+  const [boot, setBoot] = useState<Boot>("loading");
   const [language, setLanguage] = useState<Language>("th");
   const [page, setPage] = useState<Page>("home");
   const [config, setConfig] = useState<Config | null>(null);
@@ -89,15 +78,27 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void api.settings().then((settings) => {
-      setConfig(settings);
-      setLanguage(settings.language);
+    let cancelled = false;
+    void api
+      .settings()
+      .then((settings) => {
+        if (cancelled) return;
+        setConfig(settings);
+        setLanguage(settings.language);
+        setBoot(settings.setup_done ? "intro" : "setup");
+      })
+      .catch(() => {
+        if (!cancelled) setBoot("intro");
+      });
+    void api.installInfo().then((next) => {
+      if (!cancelled) setInstall(next);
     });
-    void api.installInfo().then(setInstall);
     void api.appVersion().then(setVersion).catch(() => setVersion(""));
     void loadLog();
     void api.diagnose().then(setDiagnosis).catch(() => setDiagnosis(null));
-    void checkUpdate(true);
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -169,13 +170,17 @@ export default function App() {
     }
   };
 
-  const toggleLanguage = async () => {
-    const next: Language = language === "th" ? "en" : "th";
+  const changeLanguage = async (next: Language) => {
     setLanguage(next);
     await api.setLanguage(next);
   };
 
+  const toggleLanguage = () => changeLanguage(language === "th" ? "en" : "th");
+
+  const updateBlocked = update.status === "available" || update.status === "downloading";
+
   const join = async () => {
+    if (updateBlocked) return;
     setJoining(true);
     setNotice(null);
     setJoined(false);
@@ -211,13 +216,13 @@ export default function App() {
       ) {
         return;
       }
-      if (page !== "home" || joining || !status?.online) return;
+      if (page !== "home" || joining || !status?.online || updateBlocked) return;
       event.preventDefault();
       void join();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [page, joining, status, join]);
+  }, [page, joining, status, join, updateBlocked]);
 
   const check = async () => {
     setChecking(true);
@@ -297,6 +302,13 @@ export default function App() {
     }
   };
 
+  // Check while the opening animation plays, so the result is ready when it ends.
+  useEffect(() => {
+    if (boot !== "intro") return;
+    void checkUpdate(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boot]);
+
   const updatePercent =
     update.status === "downloading" && update.total > 0
       ? Math.min(100, Math.round((update.received / update.total) * 100))
@@ -350,7 +362,7 @@ export default function App() {
   return (
     <div className="h-screen w-screen bg-transparent">
       <div className="relative isolate flex h-full w-full flex-col overflow-hidden rounded-[6px] border border-foreground/10 bg-background">
-        {page === "home" ? (
+        {page === "home" && (boot === "intro" || boot === "app") ? (
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 top-12 bottom-0 -z-10 overflow-hidden"
@@ -373,12 +385,27 @@ export default function App() {
           language={language}
           onToggleLanguage={() => void toggleLanguage()}
           t={t}
-          updateStatusText={updateStatusText}
-          updateBusy={update.status === "checking" || update.status === "downloading"}
-          onCheckUpdate={() => void checkUpdate()}
+          updateStatusText={boot === "app" ? updateStatusText : ""}
+          updateBusy={
+            boot === "app" && (update.status === "checking" || update.status === "downloading")
+          }
+          onCheckUpdate={() => {
+            if (boot === "app") void checkUpdate();
+          }}
         />
 
-        {update.status === "available" || update.status === "error" ? (
+        {boot === "setup" ? (
+          <SetupPage
+            t={t}
+            language={language}
+            install={install}
+            onLanguage={(next) => void changeLanguage(next)}
+            onInstallChange={applyInstall}
+            onDone={() => setBoot("intro")}
+          />
+        ) : null}
+
+        {boot === "app" && (update.status === "available" || update.status === "error") ? (
           <div className="shrink-0 px-2 pt-2">
             <Alert className="items-center">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -402,7 +429,7 @@ export default function App() {
           </div>
         ) : null}
 
-        {update.status === "downloading" ? (
+        {boot === "app" && update.status === "downloading" ? (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-6 backdrop-blur-sm">
             <div className="w-full max-w-[340px] rounded-xl border border-border bg-card p-5 shadow-2xl">
               <div className="flex items-center gap-2">
@@ -441,6 +468,7 @@ export default function App() {
           </div>
         ) : null}
 
+        {boot === "intro" || boot === "app" ? (
         <main
           aria-label={page === "home" ? t.navHome : t.navSystem}
           className="flex min-h-0 flex-1 flex-col"
@@ -470,6 +498,7 @@ export default function App() {
               checkedAt={checkedAt}
               refreshing={refreshing}
               windowActive={windowActive}
+              updateBlocked={updateBlocked}
               notice={noticeView}
               onPlay={() => void join()}
               onRetryNotice={retryNotice}
@@ -508,13 +537,35 @@ export default function App() {
             </motion.div>
           </AnimatePresence>
         </main>
+        ) : null}
 
-        <PageDock page={page} onPage={setPage} t={t} />
-        {page === "home" && version ? (
-          <span className="tabular pointer-events-none absolute right-4 bottom-4 z-20 text-[10px] font-semibold tracking-[0.14em] text-foreground/45 uppercase select-text">
+        {boot === "intro" || boot === "app" ? (
+          <PageDock page={page} onPage={setPage} t={t} />
+        ) : null}
+        {version ? (
+          <span className="tabular pointer-events-none absolute right-4 bottom-4 z-30 text-[10px] font-semibold tracking-[0.14em] text-foreground/45 uppercase select-text">
             v{version}
           </span>
         ) : null}
+
+        <AnimatePresence>
+          {boot === "intro" ? (
+            <motion.div
+              key="intro"
+              initial={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.55, ease: "easeOut" }}
+              className="absolute inset-0 z-[100]"
+            >
+              <AppIntro
+                t={t}
+                update={update}
+                onInstall={(info) => void installUpdate(info)}
+                onDone={() => setBoot("app")}
+              />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </div>
     </div>
   );

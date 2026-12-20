@@ -34,6 +34,7 @@ export function Home({
   checkedAt,
   refreshing,
   windowActive,
+  updateBlocked,
   notice,
   onPlay,
   onRetryNotice,
@@ -55,6 +56,7 @@ export function Home({
   checkedAt: number | null;
   refreshing: boolean;
   windowActive: boolean;
+  updateBlocked: boolean;
   notice: { text: string; detail?: string } | null;
   onPlay: () => void;
   onRetryNotice: () => void;
@@ -108,11 +110,13 @@ export function Home({
     : online
       ? t.online
       : t.offline;
-  const hintText = online
-    ? ""
-    : checkFailed
-      ? t.checkFailedHint
-      : t.offlineHint;
+  const hintText = updateBlocked
+    ? t.updateBlockedHint
+    : online
+      ? ""
+      : checkFailed
+        ? t.checkFailedHint
+        : t.offlineHint;
 
   const dayLabels = useMemo(() => {
     if (language === "th") return THAI_DAYS;
@@ -229,11 +233,11 @@ export function Home({
 
             <InteractiveHoverButton
               onClick={onPlay}
-              disabled={joining || !online}
-              aria-describedby={!online ? "server-offline-hint" : undefined}
+              disabled={joining || !online || updateBlocked}
+              aria-describedby={!online || updateBlocked ? "server-offline-hint" : undefined}
               className={cn(
                 "h-[88px] w-full rounded-[10px] font-display text-[46px] leading-none font-extrabold uppercase shadow-[0_14px_34px_-14px_rgba(0,0,0,0.8)] [&_svg]:size-[32px] [&_svg]:translate-y-[2.5px] [&_svg]:stroke-[2.25]",
-                !online &&
+                (!online || updateBlocked) &&
                   "disabled:border-white/25 disabled:bg-white/10 disabled:text-[#ff9c94]",
               )}
             >

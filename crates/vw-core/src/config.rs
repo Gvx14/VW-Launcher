@@ -28,6 +28,9 @@ pub struct Config {
     /// GitHub repository (`owner/name`) that hosts launcher releases.
     #[serde(default)]
     pub update_repo: Option<String>,
+    /// True after the player finishes the first-run setup screen.
+    #[serde(default)]
+    pub setup_done: bool,
 }
 
 impl Default for Config {
@@ -41,6 +44,7 @@ impl Default for Config {
             },
             five_m_root: None,
             update_repo: None,
+            setup_done: false,
         }
     }
 }

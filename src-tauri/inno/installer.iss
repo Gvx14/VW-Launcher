@@ -2,7 +2,7 @@
 ; Modern dark UI (WizardStyle=modern) like VS Code.
 
 #define MyAppName "VW Launcher"
-#define MyAppVersion "1.0.12"
+#define MyAppVersion "1.0.13"
 #define MyAppPublisher "VW Launcher"
 #define MyAppExeName "vw-launcher.exe"
 

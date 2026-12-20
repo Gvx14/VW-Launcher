@@ -54,6 +54,7 @@ export interface Config {
   server: { host: string; status_url: string; label: string };
   five_m_root: string | null;
   update_repo?: string | null;
+  setup_done: boolean;
 }
 
 export interface UpdateInfo {
@@ -65,6 +66,28 @@ export interface UpdateInfo {
   size: number;
   published_at: string | null;
 }
+
+export type UpdateStage = "downloading" | "verifying" | "installing";
+
+export interface UpdateProgress {
+  stage: UpdateStage;
+  received: number;
+  total: number;
+}
+
+export type UpdateState =
+  | { status: "idle" }
+  | { status: "checking" }
+  | { status: "up-to-date"; info: UpdateInfo }
+  | { status: "available"; info: UpdateInfo }
+  | {
+      status: "downloading";
+      info: UpdateInfo;
+      stage: UpdateStage;
+      received: number;
+      total: number;
+    }
+  | { status: "error"; error: string };
 
 export type RepairAction =
   | { kind: "clear_cache"; dirs: string[] }
@@ -96,6 +119,7 @@ export const api = {
   updateInstall: () => invoke<void>("update_install"),
   settings: () => invoke<Config>("get_settings"),
   setLanguage: (language: "th" | "en") => invoke<void>("set_language", { language }),
+  completeSetup: () => invoke<void>("complete_setup"),
   repairPlan: () => invoke<RepairPlan>("repair_plan"),
   repairApply: () => invoke<RepairOutcome>("repair_apply"),
   openFolder: (path: string) => invoke<void>("open_folder", { path }),

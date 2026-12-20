@@ -275,6 +275,13 @@ fn set_language(language: config::Language) -> CommandResult<()> {
     config::save(&current).map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+fn complete_setup() -> CommandResult<()> {
+    let mut current = config::load();
+    current.setup_done = true;
+    config::save(&current).map_err(|error| error.to_string())
+}
+
 fn update_repo() -> String {
     if let Ok(value) = std::env::var("VW_UPDATE_REPO") {
         let trimmed = value.trim();
@@ -444,6 +451,7 @@ pub fn run() {
             update_install,
             get_settings,
             set_language,
+            complete_setup,
             repair_plan,
             repair_apply,
             open_folder,

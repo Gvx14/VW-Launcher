@@ -1,0 +1,250 @@
+import { useState } from "react";
+import { Check, Moon, Sun } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { api, type InstallView } from "@/api";
+import { describeError } from "@/lib/error-text";
+import { cn } from "@/lib/utils";
+import mark from "@/assets/logo-mark.png";
+import type { Copy, Language } from "@/i18n";
+
+type Theme = "light" | "dark";
+
+interface SetupError {
+  title: string;
+  detail?: string;
+  retry: () => void;
+}
+
+export function SetupPage({
+  t,
+  language,
+  install,
+  onLanguage,
+  onInstallChange,
+  onDone,
+}: {
+  t: Copy;
+  language: Language;
+  install: InstallView | null;
+  onLanguage: (language: Language) => void;
+  onInstallChange: (install: InstallView) => void;
+  onDone: () => void;
+}) {
+  const installData = install?.install ?? null;
+  const [theme, setTheme] = useState<Theme>(() =>
+    document.documentElement.classList.contains("dark") ? "dark" : "light",
+  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<SetupError | null>(null);
+
+  const applyTheme = (next: Theme) => {
+    document.documentElement.classList.toggle("dark", next === "dark");
+    try {
+      localStorage.setItem("theme", next);
+    } catch {
+      // Ignore: the theme still applies for this session.
+    }
+    setTheme(next);
+  };
+
+  const openPath = async (path: string) => {
+    setError(null);
+    try {
+      await api.openFolder(path);
+    } catch (cause) {
+      setError({
+        title: t.errOpenFolder,
+        detail: String(cause),
+        retry: () => void openPath(path),
+      });
+    }
+  };
+
+  const browseInstall = async (kind: "fivem" | "game" | "executable") => {
+    setError(null);
+    try {
+      const current =
+        kind === "game"
+          ? (installData?.game_path ?? installData?.root_dir)
+          : kind === "executable"
+            ? installData?.executable
+            : (installData?.root_dir ?? installData?.app_dir);
+      const title =
+        kind === "game" ? t.gamePath : kind === "executable" ? t.executable : t.fivemPath;
+      const picked = await api.pickPath(kind === "executable" ? "file" : "folder", title, current);
+      if (!picked) return;
+      let next: InstallView;
+      if (kind === "game") {
+        next = await api.setGamePath(picked);
+      } else {
+        const root = kind === "executable" ? picked.replace(/[\\/][^\\/]+$/, "") : picked;
+        next = await api.setFiveMRoot(root);
+      }
+      onInstallChange(next);
+    } catch (cause) {
+      setError({
+        title: t.errSetPath,
+        detail: String(cause),
+        retry: () => void browseInstall(kind),
+      });
+    }
+  };
+
+  const finish = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await api.completeSetup();
+      onDone();
+    } catch (cause) {
+      setError({
+        title: t.errSystem,
+        detail: String(cause),
+        retry: () => void finish(),
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
+      <section className="w-full max-w-[580px] rounded-xl bg-card p-6">
+        <div className="flex items-center gap-3">
+          <img
+            src={mark}
+            alt=""
+            className="size-6 shrink-0 invert dark:invert-0"
+            draggable={false}
+          />
+          <h1 className="font-display text-[26px] leading-none font-bold tracking-[0.02em] uppercase">
+            {t.setupTitle}
+          </h1>
+        </div>
+        <p className="mt-2 text-[12.5px] leading-snug text-foreground/65">{t.setupHint}</p>
+
+        <div className="mt-5 flex flex-col gap-1.5">
+          <span className="label">{t.setupPathsTitle}</span>
+          <Field
+            label={t.fivemPath}
+            value={installData?.app_dir ?? "—"}
+            title={installData?.app_dir ?? ""}
+            wrap
+            browse={{ label: t.browse, onClick: () => void browseInstall("fivem") }}
+            open={
+              installData?.app_dir
+                ? { label: t.openFolder, onClick: () => void openPath(installData.app_dir) }
+                : undefined
+            }
+          />
+          <Field
+            label={t.gamePath}
+            value={installData?.game_path ?? "—"}
+            title={installData?.game_path ?? ""}
+            wrap
+            browse={
+              installData ? { label: t.browse, onClick: () => void browseInstall("game") } : undefined
+            }
+            open={
+              installData?.game_path
+                ? {
+                    label: t.openFolder,
+                    onClick: () => {
+                      if (installData?.game_path) void openPath(installData.game_path);
+                    },
+                  }
+                : undefined
+            }
+          />
+          <Field
+            label={t.executable}
+            value={installData?.executable ?? "—"}
+            title={installData?.executable ?? ""}
+            wrap
+            browse={{ label: t.browse, onClick: () => void browseInstall("executable") }}
+            open={
+              installData?.root_dir
+                ? { label: t.openFolder, onClick: () => void openPath(installData.root_dir) }
+                : undefined
+            }
+          />
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-4">
+          <div>
+            <span className="label">{t.setupTheme}</span>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              {(["light", "dark"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => applyTheme(value)}
+                  aria-pressed={theme === value}
+                  className={cn(
+                    "flex h-9 items-center justify-center gap-2 rounded-lg text-[12px] font-semibold transition-colors",
+                    theme === value
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-foreground/[0.045] text-foreground/70 hover:text-foreground",
+                  )}
+                >
+                  {value === "light" ? (
+                    <Sun className="size-3.5" />
+                  ) : (
+                    <Moon className="size-3.5" />
+                  )}
+                  {value === "light" ? t.themeLight : t.themeDark}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className="label">{t.setupLanguage}</span>
+            <div className="mt-2 grid grid-cols-2 gap-1.5">
+              {(["th", "en"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => onLanguage(value)}
+                  aria-pressed={language === value}
+                  className={cn(
+                    "flex h-9 items-center justify-center rounded-lg text-[12px] font-semibold transition-colors",
+                    language === value
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-foreground/[0.045] text-foreground/70 hover:text-foreground",
+                  )}
+                >
+                  {value === "th" ? "ไทย" : "English"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {error ? (
+          <Alert className="mt-4 items-start">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <AlertTitle>{error.title}</AlertTitle>
+              {error.detail ? (
+                <AlertDescription className="truncate" title={error.detail}>
+                  {describeError(error.detail, t)}
+                </AlertDescription>
+              ) : null}
+            </div>
+            <Button variant="outline" size="sm" onClick={error.retry}>
+              {t.retry}
+            </Button>
+          </Alert>
+        ) : null}
+
+        <div className="mt-5 flex items-center justify-end gap-2 border-t border-border pt-4">
+          <Button onClick={() => void finish()} disabled={saving}>
+            <Check />
+            {saving ? t.setupSaving : t.setupStart}
+          </Button>
+        </div>
+      </section>
+    </div>
+  );
+}

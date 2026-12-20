@@ -158,6 +158,17 @@ export interface Copy {
   updateInstalling: string;
   updateRestartHint: string;
   updateFailed: string;
+  updateBlockedHint: string;
+  setupTitle: string;
+  setupHint: string;
+  setupPathsTitle: string;
+  setupTheme: string;
+  setupLanguage: string;
+  themeLight: string;
+  themeDark: string;
+  setupStart: string;
+  setupSaving: string;
+  continueToApp: string;
   rules: Record<string, string>;
 }
 
@@ -321,6 +332,17 @@ export const dictionaries: Record<Language, Copy> = {
     updateInstalling: "กำลังติดตั้งอัปเดต...",
     updateRestartHint: "launcher จะปิดและเปิดใหม่เมื่อติดตั้งเสร็จ",
     updateFailed: "อัปเดตไม่สำเร็จ",
+    updateBlockedHint: "มีอัปเดตใหม่ ต้องอัปเดตก่อนจึงจะเข้าเซิร์ฟเวอร์ได้",
+    setupTitle: "ตั้งค่าเริ่มต้น",
+    setupHint: "ตรวจโฟลเดอร์อีกครั้ง แล้วเลือกธีมและภาษา หลังจากนั้นแอปจะเปิดหน้าแรก",
+    setupPathsTitle: "โฟลเดอร์เกม",
+    setupTheme: "ธีม",
+    setupLanguage: "ภาษา",
+    themeLight: "สว่าง",
+    themeDark: "มืด",
+    setupStart: "เริ่มใช้งาน",
+    setupSaving: "กำลังบันทึก...",
+    continueToApp: "เข้าแอปต่อ",
     checkedOn: "ตรวจล่าสุด",
     neverChecked: "ยังไม่เคยตรวจในเซสชันนี้",
     filesCheckedHint: "ตรวจหาไฟล์หายและไฟล์ที่ไม่ตรงกับรายการอ้างอิง",
@@ -493,6 +515,17 @@ export const dictionaries: Record<Language, Copy> = {
     updateInstalling: "Installing update...",
     updateRestartHint: "The launcher will close and reopen when install finishes.",
     updateFailed: "Update failed",
+    updateBlockedHint: "An update is available. Update first to join the server.",
+    setupTitle: "First-time setup",
+    setupHint: "Confirm the folders again, then pick a theme and language. The app opens Home after this.",
+    setupPathsTitle: "Game folders",
+    setupTheme: "Theme",
+    setupLanguage: "Language",
+    themeLight: "Light",
+    themeDark: "Dark",
+    setupStart: "Start",
+    setupSaving: "Saving...",
+    continueToApp: "Continue to app",
     checkedOn: "Last check",
     neverChecked: "Not checked in this session yet",
     filesCheckedHint: "Find missing files and files that differ from the reference list.",
