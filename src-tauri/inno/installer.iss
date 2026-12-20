@@ -2,7 +2,7 @@
 ; Modern dark UI (WizardStyle=modern) like VS Code.
 
 #define MyAppName "VW Launcher"
-#define MyAppVersion "1.0.7"
+#define MyAppVersion "1.0.8"
 #define MyAppPublisher "VW Launcher"
 #define MyAppExeName "vw-launcher.exe"
 
@@ -98,5 +98,15 @@ begin
   begin
     if FiveMEdit.Text <> '' then
       RegWriteStringValue(HKCU, 'Software\VWLauncher', 'FiveMRoot', FiveMEdit.Text);
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\VWLauncher');
+    DelTree(ExpandConstant('{userappdata}\VWLauncher\update'), True, True, True);
+    DeleteFile(ExpandConstant('{app}\vw-launcher.exe.bak'));
   end;
 end;
