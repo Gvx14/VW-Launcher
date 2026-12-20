@@ -2,7 +2,7 @@
 ; Modern dark UI (WizardStyle=modern) like VS Code.
 
 #define MyAppName "VW Launcher"
-#define MyAppVersion "1.0.8"
+#define MyAppVersion "1.0.9"
 #define MyAppPublisher "VW Launcher"
 #define MyAppExeName "vw-launcher.exe"
 
@@ -102,11 +102,25 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  exePath: String;
+  resultCode: Integer;
 begin
   if CurUninstallStep = usUninstall then
   begin
+    // Close the app if it is running so its files are not locked.
+    Exec('taskkill.exe', '/F /IM vw-launcher.exe', '', SW_HIDE, ewWaitUntilTerminated, resultCode);
     RegDeleteKeyIncludingSubkeys(HKCU, 'Software\VWLauncher');
     DelTree(ExpandConstant('{userappdata}\VWLauncher\update'), True, True, True);
     DeleteFile(ExpandConstant('{app}\vw-launcher.exe.bak'));
+    // The main exe can be locked (e.g. by an antivirus scan), so a normal
+    // delete fails. Move it out of the install folder instead so the folder
+    // can be removed and nothing is left behind.
+    exePath := ExpandConstant('{app}\vw-launcher.exe');
+    if FileExists(exePath) then
+    begin
+      if not DeleteFile(exePath) then
+        RenameFile(exePath, ExpandConstant('{tmp}\vw-launcher.exe.old'));
+    end;
   end;
 end;
