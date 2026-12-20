@@ -2,7 +2,7 @@
 ; Modern dark UI (WizardStyle=modern) like VS Code.
 
 #define MyAppName "VW Launcher"
-#define MyAppVersion "1.0.4"
+#define MyAppVersion "1.0.5"
 #define MyAppPublisher "VW Launcher"
 #define MyAppExeName "vw-launcher.exe"
 
@@ -40,7 +40,7 @@ Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall
+Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait
 
 [Registry]
 ; FiveMRoot is written in code (CurStepChanged) from the chosen folder.
