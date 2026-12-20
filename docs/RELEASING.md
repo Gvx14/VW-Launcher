@@ -7,8 +7,8 @@ Launcher ตรวจเวอร์ชันใหม่จาก GitHub Releas
 
 1. ปิดแอป `vw-launcher.exe` ที่เปิดอยู่
 2. bump เวอร์ชันเป็น `X.Y.Z` ให้ครบทุกไฟล์ (หัวข้อถัดไป)
-3. รัน `npm run tauri build --bundles nsis`
-4. ตรวจไฟล์ `target/release/bundle/nsis/VW Launcher_X.Y.Z_x64-setup.exe`
+3. รัน `npm run build:installer` (หรือ `powershell -File scripts/build-installer.ps1`)
+4. ตรวจไฟล์ `target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe`
 5. สร้าง release tag `vX.Y.Z` (published, ไม่ติ๊ก prerelease) แล้วแนบไฟล์ติดตั้ง
 6. เปิด `https://api.github.com/repos/Gvx14/VW-Launcher/releases/latest` ตรวจว่าเห็น tag และ asset
 
@@ -47,13 +47,16 @@ grep -rn "0\.1\.0" Cargo.toml package.json src-tauri/tauri.conf.json
 ปิดแอปก่อน (ไม่ให้ไฟล์ถูกล็อก) แล้วรัน:
 
 ```bash
-npm run tauri build --bundles nsis
+npm run build:installer
 ```
+
+คำสั่งนี้จะ (1) build แอปด้วย `tauri build --no-bundle` แล้ว (2) compile `src-tauri/inno/installer.iss` ด้วย Inno Setup (ISCC.exe)
+ต้องติดตั้ง Inno Setup 6 ก่อน (https://jrsoftware.org/isinfo.php)
 
 ได้ไฟล์ที่:
 
 ```
-target/release/bundle/nsis/VW Launcher_X.Y.Z_x64-setup.exe
+target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe
 ```
 
 ชื่อไฟล์มาจาก `productName` + `version` + สถาปัตยกรรม ใน `src-tauri/tauri.conf.json`
@@ -91,7 +94,7 @@ VW.Launcher_X.Y.Z_x64-setup.exe
 - **Target**: `main`
 - **Release title**: `VW Launcher X.Y.Z`
 - **Description**: สรุปสิ่งที่เปลี่ยน (ตัวอย่างด้านล่าง)
-- แนบไฟล์ `target/release/bundle/nsis/VW Launcher_X.Y.Z_x64-setup.exe`
+- แนบไฟล์ `target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe`
 - ติ๊ก **Set as the latest release**
 - ไม่ติ๊ก **Set as a pre-release** และไม่กด Save draft (draft จะไม่ถูกมองเห็น)
 - กด **Publish release**
@@ -108,7 +111,7 @@ VW Launcher 1.0.1
 ถ้าใช้ GitHub CLI (`gh`) แทนหน้าเว็บ:
 
 ```bash
-gh release create v1.0.1 "target/release/bundle/nsis/VW Launcher_1.0.1_x64-setup.exe" \
+gh release create v1.0.1 "target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe" \
   --repo Gvx14/VW-Launcher \
   --title "VW Launcher 1.0.1" \
   --notes "VW Launcher 1.0.1" \
@@ -129,7 +132,7 @@ curl -sS -H "Accept: application/vnd.github+json" \
 - `digest` เป็น `sha256:<hash>` ตรงกับ `sha256sum` ของไฟล์ในเครื่อง
 
 ```bash
-sha256sum "target/release/bundle/nsis/VW Launcher_1.0.1_x64-setup.exe"
+sha256sum "target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe"
 ```
 
 ### ทดสอบในแอป

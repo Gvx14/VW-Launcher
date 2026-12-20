@@ -1,0 +1,97 @@
+; VW Launcher installer (Inno Setup 6)
+; Modern dark UI (WizardStyle=modern) like VS Code.
+
+#define MyAppName "VW Launcher"
+#define MyAppVersion "1.0.2"
+#define MyAppPublisher "VW Launcher"
+#define MyAppExeName "vw-launcher.exe"
+
+[Setup]
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+DefaultDirName={localappdata}\{#MyAppName}
+DefaultGroupName={#MyAppName}
+DisableProgramGroupPage=yes
+OutputDir=..\target\release\bundle\inno
+OutputBaseFilename=VW.Launcher_{#MyAppVersion}_x64-setup
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+SetupIconFile=..\icons\icon.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+WizardImageFile=sidebar.bmp
+WizardSmallImageFile=header.bmp
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "..\..\target\release\vw-launcher.exe"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Registry]
+; FiveMRoot is written in code (CurStepChanged) from the chosen folder.
+
+[Code]
+var
+  FiveMPage: TWizardPage;
+  FiveMLabel: TLabel;
+  FiveMEdit: TEdit;
+  FiveMBrowseBtn: TButton;
+
+procedure FiveMBrowseClick(Sender: TObject);
+var
+  Dir: String;
+begin
+  Dir := FiveMEdit.Text;
+  if BrowseForFolder('Select the FiveM folder', Dir, False) then
+    FiveMEdit.Text := Dir;
+end;
+
+procedure InitializeWizard;
+begin
+  FiveMPage := CreateCustomPage(wpSelectDir,
+    'FiveM folder', 'Select the folder that holds the FiveM files.');
+  FiveMLabel := TLabel.Create(WizardForm);
+  FiveMLabel.Parent := FiveMPage.Surface;
+  FiveMLabel.Left := 0;
+  FiveMLabel.Top := 0;
+  FiveMLabel.Width := FiveMPage.Surface.Width;
+  FiveMLabel.Caption := 'The launcher reads game files and logs from this folder. It contains FiveM.app.';
+  FiveMLabel.WordWrap := True;
+  FiveMLabel.AutoSize := True;
+
+  FiveMEdit := TEdit.Create(WizardForm);
+  FiveMEdit.Parent := FiveMPage.Surface;
+  FiveMEdit.Left := 0;
+  FiveMEdit.Top := FiveMLabel.Top + FiveMLabel.Height + 8;
+  FiveMEdit.Width := FiveMPage.Surface.Width - 100;
+  FiveMEdit.Text := ExpandConstant('{localappdata}\FiveM');
+
+  FiveMBrowseBtn := TButton.Create(WizardForm);
+  FiveMBrowseBtn.Parent := FiveMPage.Surface;
+  FiveMBrowseBtn.Left := FiveMPage.Surface.Width - 90;
+  FiveMBrowseBtn.Top := FiveMEdit.Top;
+  FiveMBrowseBtn.Width := 90;
+  FiveMBrowseBtn.Caption := 'Browse...';
+  FiveMBrowseBtn.OnClick := @FiveMBrowseClick;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    if FiveMEdit.Text <> '' then
+      RegWriteStringValue(HKCU, 'Software\VWLauncher', 'FiveMRoot', FiveMEdit.Text);
+  end;
+end;

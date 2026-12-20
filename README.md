@@ -65,10 +65,10 @@ cargo build --manifest-path src-tauri/Cargo.toml
 ## build ตัวติดตั้ง
 
 ```bash
-npm run tauri build --bundles nsis
+npm run build:installer
 ```
 
-ได้ไฟล์ `target/release/bundle/nsis/VW Launcher_<version>_x64-setup.exe`
+ได้ไฟล์ `target/release/bundle/inno/VW.Launcher_<version>_x64-setup.exe` (ต้องติดตั้ง Inno Setup 6 ก่อน)
 วิธี bump เวอร์ชัน ตั้งชื่อไฟล์ และปล่อย release ดูที่ [docs/RELEASING.md](docs/RELEASING.md)
 
 ## การตรวจสอบ
@@ -110,5 +110,5 @@ VW Launcher is a Windows desktop launcher for the FiveM roleplay server **VW Ser
 - **Safety**: writes only inside the FiveM folder, never inside GTA V, no ReShade binaries, no secrets embedded.
 
 **Develop**: `npm install`, `npm run dev`, then build and start `target/debug/vw-launcher.exe` (or `npm run tauri dev`).
-**Build installer**: `npm run tauri build --bundles nsis` → `target/release/bundle/nsis/VW Launcher_<version>_x64-setup.exe`.
+**Build installer**: `npm run build:installer` → `target/release/bundle/inno/VW.Launcher_<version>_x64-setup.exe` (requires Inno Setup 6).
 **Check**: `npx tsc --noEmit`, `npm run build`, `cargo check --workspace`, `cargo test -p vw-core`.
