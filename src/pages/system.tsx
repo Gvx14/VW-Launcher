@@ -320,6 +320,16 @@ export function SystemPage({
 
             <section className="flex min-h-0 flex-1 flex-col px-7 pt-4 pb-3">
               <h2 className="label">{t.pathsTitle}</h2>
+              {install && !install.found ? (
+                <Alert className="mt-2 items-start">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <AlertTitle>{t.errInstallMissing}</AlertTitle>
+                    <AlertDescription className="text-[12px] leading-snug">
+                      {t.setupMissingHint}
+                    </AlertDescription>
+                  </div>
+                </Alert>
+              ) : null}
               <dl className="mt-2 grid min-h-0 flex-1 grid-cols-2 content-evenly gap-x-12 gap-y-1">
                 <Field
                   label={t.fivemPath}

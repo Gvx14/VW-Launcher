@@ -161,6 +161,7 @@ export interface Copy {
   updateBlockedHint: string;
   setupTitle: string;
   setupHint: string;
+  setupMissingHint: string;
   setupPathsTitle: string;
   setupTheme: string;
   setupLanguage: string;
@@ -335,6 +336,8 @@ export const dictionaries: Record<Language, Copy> = {
     updateBlockedHint: "มีอัปเดตใหม่ ต้องอัปเดตก่อนจึงจะเข้าเซิร์ฟเวอร์ได้",
     setupTitle: "ตั้งค่าเริ่มต้น",
     setupHint: "ตรวจโฟลเดอร์อีกครั้ง แล้วเลือกธีมและภาษา หลังจากนั้นแอปจะเปิดหน้าแรก",
+    setupMissingHint:
+      "ยังไม่พบโฟลเดอร์ FiveM บนเครื่องนี้ กด Browse แล้วเลือกโฟลเดอร์ FiveM ที่มี FiveM.app อยู่ข้างใน",
     setupPathsTitle: "โฟลเดอร์เกม",
     setupTheme: "ธีม",
     setupLanguage: "ภาษา",
@@ -518,6 +521,8 @@ export const dictionaries: Record<Language, Copy> = {
     updateBlockedHint: "An update is available. Update first to join the server.",
     setupTitle: "First-time setup",
     setupHint: "Confirm the folders again, then pick a theme and language. The app opens Home after this.",
+    setupMissingHint:
+      "No FiveM folder found on this machine. Press Browse and choose the FiveM folder that holds FiveM.app.",
     setupPathsTitle: "Game folders",
     setupTheme: "Theme",
     setupLanguage: "Language",

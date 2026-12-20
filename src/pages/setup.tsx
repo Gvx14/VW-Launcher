@@ -125,6 +125,17 @@ export function SetupPage({
         </div>
         <p className="mt-2 text-[12.5px] leading-snug text-foreground/65">{t.setupHint}</p>
 
+        {install && !install.found ? (
+          <Alert className="mt-4 items-start">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <AlertTitle>{t.errInstallMissing}</AlertTitle>
+              <AlertDescription className="text-[12px] leading-snug">
+                {t.setupMissingHint}
+              </AlertDescription>
+            </div>
+          </Alert>
+        ) : null}
+
         <div className="mt-5 flex flex-col gap-1.5">
           <span className="label">{t.setupPathsTitle}</span>
           <Field
