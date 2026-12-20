@@ -24,6 +24,14 @@ pub struct Install {
 
 impl Install {
     pub fn detect() -> Result<Self> {
+        if let Ok(path) = std::env::var("VW_FIVEM_ROOT") {
+            return Self::at(&PathBuf::from(path));
+        }
+        if let Some(hint) = installer_root() {
+            if let Ok(install) = Self::at(&hint) {
+                return Ok(install);
+            }
+        }
         Self::at(&root_dir()?)
     }
 
@@ -62,4 +70,27 @@ pub fn root_dir() -> Result<PathBuf> {
     }
     let local = std::env::var("LOCALAPPDATA").map_err(|_| Error::EnvMissing("LOCALAPPDATA"))?;
     Ok(PathBuf::from(local).join("FiveM"))
+}
+
+/// FiveM folder saved by the installer setup page.
+#[cfg(windows)]
+pub fn installer_root() -> Option<PathBuf> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    use winreg::RegKey;
+
+    let key = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey("Software\\VWLauncher")
+        .ok()?;
+    let value: String = key.get_value("FiveMRoot").ok()?;
+    let value = value.trim();
+    if value.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(value))
+    }
+}
+
+#[cfg(not(windows))]
+pub fn installer_root() -> Option<PathBuf> {
+    None
 }
