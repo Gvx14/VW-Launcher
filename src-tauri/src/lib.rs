@@ -257,14 +257,28 @@ async fn update_install(app: tauri::AppHandle) -> CommandResult<()> {
 
 #[cfg(target_os = "windows")]
 fn launch_installer(path: &std::path::Path) -> CommandResult<()> {
-    // Wait for this process to exit so the installer can replace the exe.
+    let app_exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    // Wait for this process to exit, back up the current exe, run the installer,
+    // and restore the backup if it fails so a bad update cannot brick the app.
     let script = format!(
-        "Wait-Process -Id {} -ErrorAction SilentlyContinue; Start-Process -FilePath $env:VW_UPDATE_INSTALLER -ArgumentList '/VERYSILENT /NORESTART'",
-        std::process::id()
+        "Wait-Process -Id {pid} -Timeout 30 -ErrorAction SilentlyContinue; \
+         $app='{app}'; $bak=\"$app.bak\"; \
+         if (Test-Path $app) {{ Copy-Item $app $bak -Force }}; \
+         $p = Start-Process -FilePath '{inst}' -ArgumentList '/VERYSILENT /NORESTART' -Wait -PassThru; \
+         if ($p.ExitCode -ne 0 -or -not (Test-Path $app)) {{ \
+             if (Test-Path $bak) {{ Copy-Item $bak $app -Force }}; \
+             Start-Process -FilePath $app \
+         }} else {{ \
+             if (Test-Path $bak) {{ Remove-Item $bak -Force }}; \
+             Start-Sleep -Seconds 2; \
+             if (-not (Get-Process -Name 'vw-launcher' -ErrorAction SilentlyContinue)) {{ Start-Process -FilePath $app }} \
+         }}",
+        pid = std::process::id(),
+        app = app_exe.display().to_string().replace('\'', "''"),
+        inst = path.display().to_string().replace('\'', "''")
     );
     std::process::Command::new("powershell")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
-        .env("VW_UPDATE_INSTALLER", path)
         .spawn()
         .map(|_| ())
         .map_err(|error| error.to_string())
