@@ -150,6 +150,9 @@ export interface Copy {
   updateAvailable: string;
   updateNow: string;
   updateDownloading: string;
+  updateVerifying: string;
+  updateInstalling: string;
+  updateRestartHint: string;
   updateFailed: string;
   rules: Record<string, string>;
 }
@@ -305,7 +308,10 @@ export const dictionaries: Record<Language, Copy> = {
     updateUpToDate: "ใช้เวอร์ชันล่าสุดแล้ว",
     updateAvailable: "มีเวอร์ชันใหม่ {version}",
     updateNow: "อัปเดตตอนนี้",
-    updateDownloading: "กำลังดาวน์โหลดและติดตั้ง...",
+    updateDownloading: "กำลังดาวน์โหลดอัปเดต...",
+    updateVerifying: "กำลังตรวจสอบไฟล์อัปเดต...",
+    updateInstalling: "กำลังติดตั้งอัปเดต...",
+    updateRestartHint: "launcher จะปิดและเปิดใหม่เมื่อติดตั้งเสร็จ",
     updateFailed: "อัปเดตไม่สำเร็จ",
     checkedOn: "ตรวจล่าสุด",
     neverChecked: "ยังไม่เคยตรวจในเซสชันนี้",
@@ -470,7 +476,10 @@ export const dictionaries: Record<Language, Copy> = {
     updateUpToDate: "Up to date",
     updateAvailable: "New version {version}",
     updateNow: "Update now",
-    updateDownloading: "Downloading and installing...",
+    updateDownloading: "Downloading update...",
+    updateVerifying: "Verifying update...",
+    updateInstalling: "Installing update...",
+    updateRestartHint: "The launcher will close and reopen when install finishes.",
     updateFailed: "Update failed",
     checkedOn: "Last check",
     neverChecked: "Not checked in this session yet",

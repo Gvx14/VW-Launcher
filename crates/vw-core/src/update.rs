@@ -1,5 +1,5 @@
 use std::fs::{self, File};
-use std::io;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -30,7 +30,7 @@ pub struct Release {
     pub info: UpdateInfo,
     asset_name: String,
     asset_url: String,
-    sha256: Option<String>,
+    sha256: String,
 }
 
 pub fn check(repo: &str, current: &str) -> Result<Release> {
@@ -96,7 +96,9 @@ fn parse_release(release: &Value, current: &str) -> Result<Release> {
     let sha256 = asset["digest"]
         .as_str()
         .and_then(|digest| digest.strip_prefix("sha256:"))
-        .map(str::to_string);
+        .filter(|digest| !digest.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| Error::Update("release asset has no sha256 digest".into()))?;
 
     Ok(Release {
         info: UpdateInfo {
@@ -169,7 +171,11 @@ pub fn is_newer(current: &str, latest: &str) -> bool {
     parse(latest) > parse(current)
 }
 
-pub fn download(release: &Release, dir: &Path) -> Result<PathBuf> {
+pub fn download(
+    release: &Release,
+    dir: &Path,
+    mut progress: impl FnMut(&'static str, u64, u64),
+) -> Result<PathBuf> {
     fs::create_dir_all(dir)?;
     let path = dir.join(&release.asset_name);
 
@@ -183,18 +189,28 @@ pub fn download(release: &Release, dir: &Path) -> Result<PathBuf> {
         .send()
         .and_then(|response| response.error_for_status())
         .map_err(|error| Error::Network(error.to_string()))?;
+    let total = response.content_length().unwrap_or(release.info.size);
 
     let mut file = File::create(&path)?;
-    io::copy(&mut response, &mut file)?;
+    let mut buffer = vec![0u8; 64 * 1024];
+    let mut received: u64 = 0;
+    loop {
+        let count = response.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        file.write_all(&buffer[..count])?;
+        received += count as u64;
+        progress("downloading", received, total);
+    }
     file.sync_all()?;
     drop(file);
 
-    if let Some(expected) = &release.sha256 {
-        let actual = hash_file(&path)?;
-        if !actual.eq_ignore_ascii_case(expected) {
-            let _ = fs::remove_file(&path);
-            return Err(Error::Update("downloaded file checksum does not match".into()));
-        }
+    progress("verifying", received, total);
+    let actual = hash_file(&path)?;
+    if !actual.eq_ignore_ascii_case(&release.sha256) {
+        let _ = fs::remove_file(&path);
+        return Err(Error::Update("downloaded file checksum does not match".into()));
     }
 
     Ok(path)
@@ -239,7 +255,7 @@ mod tests {
         assert!(release.info.available);
         assert_eq!(release.info.latest, "0.2.0");
         assert_eq!(release.info.size, 1234);
-        assert_eq!(release.sha256.as_deref(), Some("ABC123"));
+        assert_eq!(release.sha256, "ABC123");
         assert_eq!(release.asset_name, "VW Launcher_0.2.0_x64-setup.exe");
     }
 
@@ -250,13 +266,14 @@ mod tests {
     }
 
     #[test]
-    fn asset_without_digest_is_allowed() {
+    fn asset_without_digest_is_rejected() {
         let mut release = release_json();
         release["assets"][1].as_object_mut().unwrap().remove("digest");
-        let parsed = parse_release(&release, "0.1.0").unwrap();
-        assert!(parsed.info.available);
-        assert_eq!(parsed.sha256, None);
-        assert_eq!(parsed.asset_name, "VW Launcher_0.2.0_x64-setup.exe");
+        let error = parse_release(&release, "0.1.0").unwrap_err();
+        assert!(
+            matches!(error, crate::error::Error::Update(_)),
+            "asset without digest should be rejected"
+        );
     }
 
     #[test]

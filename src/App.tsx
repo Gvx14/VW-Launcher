@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
 import bandPhoto from "@/assets/band-photo.webp";
 import { PageDock, type Page } from "@/components/page-dock";
@@ -21,12 +22,20 @@ interface Notice {
   detail?: string;
 }
 
+type UpdateStage = "downloading" | "verifying" | "installing";
+
+interface UpdateProgress {
+  stage: UpdateStage;
+  received: number;
+  total: number;
+}
+
 type UpdateState =
   | { status: "idle" }
   | { status: "checking" }
   | { status: "up-to-date"; info: UpdateInfo }
   | { status: "available"; info: UpdateInfo }
-  | { status: "downloading"; info: UpdateInfo }
+  | { status: "downloading"; info: UpdateInfo; stage: UpdateStage; received: number; total: number }
   | { status: "error"; error: string };
 
 export default function App() {
@@ -245,6 +254,30 @@ export default function App() {
     else void check();
   };
 
+  useEffect(() => {
+    let unlisten: (() => void) | null = null;
+    let cancelled = false;
+    void listen<UpdateProgress>("update-progress", (event) => {
+      setUpdate((prev) =>
+        prev.status === "downloading"
+          ? {
+              ...prev,
+              stage: event.payload.stage,
+              received: event.payload.received,
+              total: event.payload.total,
+            }
+          : prev,
+      );
+    }).then((fn) => {
+      if (cancelled) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, []);
+
   const checkUpdate = async (silent = false) => {
     setUpdate({ status: "checking" });
     try {
@@ -256,13 +289,18 @@ export default function App() {
   };
 
   const installUpdate = async (info: UpdateInfo) => {
-    setUpdate({ status: "downloading", info });
+    setUpdate({ status: "downloading", info, stage: "downloading", received: 0, total: info.size });
     try {
       await api.updateInstall();
     } catch (error) {
       setUpdate({ status: "error", error: String(error) });
     }
   };
+
+  const updatePercent =
+    update.status === "downloading" && update.total > 0
+      ? Math.min(100, Math.round((update.received / update.total) * 100))
+      : 0;
 
   const updateStatusText =
     update.status === "checking"
@@ -276,6 +314,9 @@ export default function App() {
             : update.status === "error"
               ? t.updateFailed
               : "";
+
+  const updateErrorDetail =
+    update.status === "error" ? update.error.replace(/^update failed:\s*/i, "") : "";
 
   const copyReport = async () => {
     const text = buildReport({
@@ -326,22 +367,18 @@ export default function App() {
           t={t}
         />
 
-        {update.status === "available" ||
-        update.status === "downloading" ||
-        update.status === "error" ? (
+        {update.status === "available" || update.status === "error" ? (
           <div className="shrink-0 px-2 pt-2">
             <Alert className="items-center">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <AlertTitle>
                   {update.status === "error"
                     ? t.updateFailed
-                    : update.status === "downloading"
-                      ? t.updateDownloading
-                      : t.updateAvailable.replace("{version}", update.info.latest)}
+                    : t.updateAvailable.replace("{version}", update.info.latest)}
                 </AlertTitle>
                 {update.status === "error" ? (
-                  <AlertDescription className="truncate" title={update.error}>
-                    {update.error}
+                  <AlertDescription className="truncate" title={updateErrorDetail}>
+                    {updateErrorDetail}
                   </AlertDescription>
                 ) : null}
               </div>
@@ -351,6 +388,45 @@ export default function App() {
                 </Button>
               ) : null}
             </Alert>
+          </div>
+        ) : null}
+
+        {update.status === "downloading" ? (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-6 backdrop-blur-sm">
+            <div className="w-full max-w-[340px] rounded-xl border border-border bg-card p-5 shadow-2xl">
+              <div className="flex items-center gap-2">
+                <span aria-hidden className="size-1.5 animate-pulse bg-primary" />
+                <p className="text-[13px] font-semibold tracking-[0.04em] uppercase">
+                  {update.stage === "installing"
+                    ? t.updateInstalling
+                    : update.stage === "verifying"
+                      ? t.updateVerifying
+                      : t.updateDownloading}
+                </p>
+              </div>
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={update.stage === "downloading" ? updatePercent : undefined}
+                className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-foreground/10"
+              >
+                {update.stage !== "downloading" ? (
+                  <div className="h-full w-full animate-pulse bg-primary" />
+                ) : (
+                  <div
+                    className="h-full bg-primary transition-[width] duration-200"
+                    style={{ width: `${updatePercent}%` }}
+                  />
+                )}
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-3 text-[11px] text-foreground/60">
+                <span>{t.updateRestartHint}</span>
+                {update.stage === "downloading" && update.total > 0 ? (
+                  <span className="tabular shrink-0">{updatePercent}%</span>
+                ) : null}
+              </div>
+            </div>
           </div>
         ) : null}
 

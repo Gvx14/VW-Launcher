@@ -105,7 +105,7 @@ VW Launcher is a Windows desktop launcher for the FiveM roleplay server **VW Ser
 
 - **Home**: live server status from FiveM `/info.json` and `/players.json` every 15 s, player capacity, 7-day play heatmap, join button, file-check reminder.
 - **System**: bundled manifest file check (418 files, build 3258), mods/ReShade placeholders, newest FiveM log reader and diagnosis, backup-based repair (moves files, never deletes), and one-click report copy.
-- **Self-update**: checks the latest GitHub Release (`Gvx14/VW-Launcher`), downloads the `*-setup.exe` asset, verifies SHA-256 against the GitHub asset digest when present, and runs the installer silently. See [docs/RELEASING.md](docs/RELEASING.md).
+- **Self-update**: checks the latest GitHub Release (`Gvx14/VW-Launcher`), downloads the `*-setup.exe` asset, verifies SHA-256 against the GitHub asset digest, and runs the installer silently. See [docs/RELEASING.md](docs/RELEASING.md).
 - **Thai/English** UI, readable down to 1000×660.
 - **Safety**: writes only inside the FiveM folder, never inside GTA V, no ReShade binaries, no secrets embedded.
 

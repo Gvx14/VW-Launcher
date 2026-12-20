@@ -162,7 +162,7 @@ sha256sum "target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe"
    npm run mock:update
    # ตัวเลือกเพิ่มเติม:
    # npm run mock:update -- --port 8799 --version 1.0.1
-   # npm run mock:update -- --no-digest   (asset ไม่มี digest)
+   # npm run mock:update -- --no-digest   (asset ไม่มี digest → ต้องถูกปฏิเสธ)
    # npm run mock:update -- --bad-name    (ชื่อไฟล์เป็น .msi → ต้องขึ้น error)
    ```
 
@@ -184,11 +184,11 @@ sha256sum "target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe"
    | กรณี | ผลที่คาดหวัง |
    | --- | --- |
    | ค่าเริ่มต้น | แถบ "มีเวอร์ชันใหม่ X.Y.Z" + ปุ่ม "อัปเดตตอนนี้" |
-   | `--no-digest` | ขึ้นแถบแจ้งเตือนเหมือนกัน (ข้ามการตรวจ checksum) |
+   | `--no-digest` | กด "ตรวจอัปเดต" แล้วขึ้น "อัปเดตไม่สำเร็จ" พร้อมข้อความ `release asset has no sha256 digest` |
    | `--bad-name` | กด "ตรวจอัปเดต" แล้วขึ้น "อัปเดตไม่สำเร็จ" พร้อมข้อความ `release has no Windows setup asset` |
 
    ถ้าต้องการทดสอบดาวน์โหลดกับ mock ให้กด "อัปเดตตอนนี้": แอปจะดาวน์โหลดไฟล์ dummy,
-   ตรวจ SHA-256 (เมื่อมี digest), สั่งเปิดไฟล์ติดตั้งผ่าน PowerShell แล้วปิดตัวเอง
+   ตรวจ SHA-256, สั่งเปิดไฟล์ติดตั้งผ่าน PowerShell แล้วปิดตัวเอง
    ไฟล์ที่ดาวน์โหลดจะอยู่ที่ `%APPDATA%\VWLauncher\update\`
 
 5. ตรวจ API ของ mock ตรง ๆ ด้วย:
@@ -203,8 +203,8 @@ sha256sum "target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe"
 
 - **repo ปลายทาง**: ค่าเริ่มต้น `Gvx14/VW-Launcher` เปลี่ยนได้ที่ `update_repo` ใน
   `%APPDATA%\VWLauncher\config.json` หรือ env `VW_UPDATE_REPO=owner/name`
-- **ตรวจ SHA-256**: แอปตรวจ checksum อัตโนมัติเมื่อ GitHub แนบ `digest` (`sha256:...`) มากับ asset
-  ถ้า release ไม่มี digest แอปจะดาวน์โหลดต่อโดยไม่ตรวจ checksum
+- **ตรวจ SHA-256**: แอปตรวจ checksum ทุกครั้งด้วย `digest` (`sha256:...`) ของ asset
+  ถ้า release ไม่มี digest แอปจะปฏิเสธการอัปเดต
 - **แอปเช็กตอนเปิด**: ตรวจเงียบ ๆ ไม่รบกวนถ้าไม่มีเน็ตหรือยังไม่มี release
 - **ปุ่มตรวจเอง**: อยู่ที่ โซนระบบ → แท็บไฟล์ → ปุ่ม "ตรวจอัปเดต" (มุมขวาล่าง)
 - **ต้องปิดแอปก่อนติดตั้ง**: ตัวติดตั้งจะรอให้โปรเซสเดิมปิดก่อนแล้วจึงติดตั้งแบบเงียบ (`/VERYSILENT`)

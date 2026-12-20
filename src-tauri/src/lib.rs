@@ -1,4 +1,5 @@
 use serde::Serialize;
+use tauri::Emitter;
 use vw_core::{config, connect, diagnose, install::Install, logs, manifest, repair, server, update};
 
 type CommandResult<T> = Result<T, String>;
@@ -15,6 +16,13 @@ struct InstallView {
 struct LogView {
     path: String,
     lines: Vec<String>,
+}
+
+#[derive(Clone, Serialize)]
+struct UpdateProgress {
+    stage: &'static str,
+    received: u64,
+    total: u64,
 }
 
 fn install() -> Option<Install> {
@@ -244,13 +252,78 @@ async fn update_install(app: tauri::AppHandle) -> CommandResult<()> {
     .map_err(|error| error.to_string())?
     .map_err(|error| error.to_string())?;
 
-    let dir = config::dir().join("update");
-    let installer = tauri::async_runtime::spawn_blocking(move || update::download(&release, &dir))
-        .await
-        .map_err(|error| error.to_string())?
-        .map_err(|error| error.to_string())?;
+    let _ = app.emit(
+        "update-progress",
+        UpdateProgress {
+            stage: "downloading",
+            received: 0,
+            total: release.info.size,
+        },
+    );
 
+    let dir = config::dir().join("update");
+    let handle = app.clone();
+    let downloaded = tauri::async_runtime::spawn_blocking(move || {
+        let mut last_percent: u64 = u64::MAX;
+        let result = update::download(&release, &dir, |stage, received, total| {
+            if stage == "verifying" {
+                let _ = handle.emit(
+                    "update-progress",
+                    UpdateProgress {
+                        stage,
+                        received,
+                        total,
+                    },
+                );
+                return;
+            }
+            let percent = if total > 0 {
+                received.saturating_mul(100) / total
+            } else {
+                0
+            };
+            if percent == last_percent {
+                return;
+            }
+            last_percent = percent;
+            let _ = handle.emit(
+                "update-progress",
+                UpdateProgress {
+                    stage,
+                    received,
+                    total,
+                },
+            );
+            // Hold the completed download briefly so the 100% state is visible.
+            if percent == 100 {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+            }
+        });
+        result
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+    let installer = downloaded.map_err(|error| error.to_string())?;
+    // Keep the verifying state on screen long enough for the user to see it.
+    let _ = tauri::async_runtime::spawn_blocking(|| {
+        std::thread::sleep(std::time::Duration::from_millis(600));
+    })
+    .await;
+
+    let _ = app.emit(
+        "update-progress",
+        UpdateProgress {
+            stage: "installing",
+            received: 0,
+            total: 0,
+        },
+    );
     launch_installer(&installer).map_err(|error| error.to_string())?;
+    // Let the UI paint the installing state before the app closes.
+    let _ = tauri::async_runtime::spawn_blocking(|| {
+        std::thread::sleep(std::time::Duration::from_millis(1200));
+    })
+    .await;
     app.exit(0);
     Ok(())
 }
@@ -270,6 +343,7 @@ fn launch_installer(path: &std::path::Path) -> CommandResult<()> {
              Start-Process -FilePath $app \
          }} else {{ \
              if (Test-Path $bak) {{ Remove-Item $bak -Force }}; \
+             Get-ChildItem -Path (Split-Path -Parent '{inst}') -Filter '*-setup.exe' -File | Remove-Item -Force -ErrorAction SilentlyContinue; \
              Start-Sleep -Seconds 2; \
              if (-not (Get-Process -Name 'vw-launcher' -ErrorAction SilentlyContinue)) {{ Start-Process -FilePath $app }} \
          }}",
