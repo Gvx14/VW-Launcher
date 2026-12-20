@@ -1,0 +1,1678 @@
+{
+  "schema": 1,
+  "game_build": 3258,
+  "files": [
+    {
+      "path": "adhesive.dll",
+      "size": 54529632
+    },
+    {
+      "path": "asi-five.dll",
+      "size": 199776
+    },
+    {
+      "path": "bin/api-ms-win-core-console-l1-1-0.dll",
+      "size": 22008
+    },
+    {
+      "path": "bin/api-ms-win-core-console-l1-2-0.dll",
+      "size": 21992
+    },
+    {
+      "path": "bin/api-ms-win-core-datetime-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-debug-l1-1-0.dll",
+      "size": 22008
+    },
+    {
+      "path": "bin/api-ms-win-core-errorhandling-l1-1-0.dll",
+      "size": 22008
+    },
+    {
+      "path": "bin/api-ms-win-core-fibers-l1-1-0.dll",
+      "size": 22008
+    },
+    {
+      "path": "bin/api-ms-win-core-file-l1-1-0.dll",
+      "size": 26120
+    },
+    {
+      "path": "bin/api-ms-win-core-file-l1-2-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-file-l2-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-handle-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-heap-l1-1-0.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-core-interlocked-l1-1-0.dll",
+      "size": 22008
+    },
+    {
+      "path": "bin/api-ms-win-core-libraryloader-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-localization-l1-2-0.dll",
+      "size": 22008
+    },
+    {
+      "path": "bin/api-ms-win-core-memory-l1-1-0.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-core-namedpipe-l1-1-0.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-core-processenvironment-l1-1-0.dll",
+      "size": 22008
+    },
+    {
+      "path": "bin/api-ms-win-core-processthreads-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-processthreads-l1-1-1.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-core-profile-l1-1-0.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-core-rtlsupport-l1-1-0.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-core-string-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-synch-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-synch-l1-2-0.dll",
+      "size": 21968
+    },
+    {
+      "path": "bin/api-ms-win-core-sysinfo-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-sysinfo-l1-2-0.dll",
+      "size": 12288
+    },
+    {
+      "path": "bin/api-ms-win-core-timezone-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-core-util-l1-1-0.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-crt-conio-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-crt-convert-l1-1-0.dll",
+      "size": 26104
+    },
+    {
+      "path": "bin/api-ms-win-crt-environment-l1-1-0.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-crt-filesystem-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-crt-heap-l1-1-0.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-crt-locale-l1-1-0.dll",
+      "size": 22008
+    },
+    {
+      "path": "bin/api-ms-win-crt-math-l1-1-0.dll",
+      "size": 30176
+    },
+    {
+      "path": "bin/api-ms-win-crt-multibyte-l1-1-0.dll",
+      "size": 30216
+    },
+    {
+      "path": "bin/api-ms-win-crt-private-l1-1-0.dll",
+      "size": 75232
+    },
+    {
+      "path": "bin/api-ms-win-crt-process-l1-1-0.dll",
+      "size": 22008
+    },
+    {
+      "path": "bin/api-ms-win-crt-runtime-l1-1-0.dll",
+      "size": 26080
+    },
+    {
+      "path": "bin/api-ms-win-crt-stdio-l1-1-0.dll",
+      "size": 26120
+    },
+    {
+      "path": "bin/api-ms-win-crt-string-l1-1-0.dll",
+      "size": 26120
+    },
+    {
+      "path": "bin/api-ms-win-crt-time-l1-1-0.dll",
+      "size": 21984
+    },
+    {
+      "path": "bin/api-ms-win-crt-utility-l1-1-0.dll",
+      "size": 22024
+    },
+    {
+      "path": "bin/api-ms-win-downlevel-kernel32-l2-1-0.dll",
+      "size": 16384
+    },
+    {
+      "path": "bin/api-ms-win-eventing-provider-l1-1-0.dll",
+      "size": 20936
+    },
+    {
+      "path": "bin/avutil-56.dll",
+      "size": 653312
+    },
+    {
+      "path": "bin/cef/chrome_100_percent.pak",
+      "size": 708445
+    },
+    {
+      "path": "bin/cef/chrome_200_percent.pak",
+      "size": 1175661
+    },
+    {
+      "path": "bin/cef/en-US.pak",
+      "size": 573437
+    },
+    {
+      "path": "bin/cef/resources.pak",
+      "size": 12654890
+    },
+    {
+      "path": "bin/chrome_elf.dll",
+      "size": 1473536
+    },
+    {
+      "path": "bin/concrt140.dll",
+      "size": 327504
+    },
+    {
+      "path": "bin/d3dcompiler_47.dll",
+      "size": 4741504
+    },
+    {
+      "path": "bin/dbghelp.dll",
+      "size": 2130400
+    },
+    {
+      "path": "bin/dxcompiler.dll",
+      "size": 24246784
+    },
+    {
+      "path": "bin/dxil.dll",
+      "size": 1434600
+    },
+    {
+      "path": "bin/EasyHook64.dll",
+      "size": 299008
+    },
+    {
+      "path": "bin/GFSDK_ShadowLib.dll",
+      "size": 3954688
+    },
+    {
+      "path": "bin/icudtl.dat",
+      "size": 10822192
+    },
+    {
+      "path": "bin/icui18n.dll",
+      "size": 1952768
+    },
+    {
+      "path": "bin/icuuc.dll",
+      "size": 1254400
+    },
+    {
+      "path": "bin/libcef.dll",
+      "size": 273124864
+    },
+    {
+      "path": "bin/libEGL.dll",
+      "size": 514560
+    },
+    {
+      "path": "bin/libGLESv2.dll",
+      "size": 8910848
+    },
+    {
+      "path": "bin/mono-2.0-sgen.dll",
+      "size": 6474752
+    },
+    {
+      "path": "bin/msvcp140.dll",
+      "size": 579920
+    },
+    {
+      "path": "bin/msvcp140_1.dll",
+      "size": 35664
+    },
+    {
+      "path": "bin/msvcp140_2.dll",
+      "size": 197488
+    },
+    {
+      "path": "bin/msvcp140_atomic_wait.dll",
+      "size": 50032
+    },
+    {
+      "path": "bin/msvcp140_codecvt_ids.dll",
+      "size": 31600
+    },
+    {
+      "path": "bin/OptickCore.dll",
+      "size": 129536
+    },
+    {
+      "path": "bin/ProfilerCore64.dll",
+      "size": 109568
+    },
+    {
+      "path": "bin/sdk_rendering.dll",
+      "size": 733184
+    },
+    {
+      "path": "bin/sdk_tools.dll",
+      "size": 4429920
+    },
+    {
+      "path": "bin/SwiftShaderD3D9_64.dll",
+      "size": 6251520
+    },
+    {
+      "path": "bin/swresample-3.dll",
+      "size": 376832
+    },
+    {
+      "path": "bin/ucrtbase.dll",
+      "size": 1123792
+    },
+    {
+      "path": "bin/v8_context_snapshot.bin",
+      "size": 713034
+    },
+    {
+      "path": "bin/vccorlib140.dll",
+      "size": 345928
+    },
+    {
+      "path": "bin/vcruntime140.dll",
+      "size": 109392
+    },
+    {
+      "path": "bin/vcruntime140_1.dll",
+      "size": 49520
+    },
+    {
+      "path": "bin/vk_swiftshader.dll",
+      "size": 5549056
+    },
+    {
+      "path": "bin/vulkan-1.dll",
+      "size": 964608
+    },
+    {
+      "path": "bin/xinput1_3.dll",
+      "size": 107368
+    },
+    {
+      "path": "botan.dll",
+      "size": 4832352
+    },
+    {
+      "path": "cfx_curl_x86_64.dll",
+      "size": 2464352
+    },
+    {
+      "path": "CitiLaunch_TLSDummy.dll",
+      "size": 150112
+    },
+    {
+      "path": "citizen/.gitignore",
+      "size": 17
+    },
+    {
+      "path": "citizen/clr2/cfg/mono/4.5/machine.config",
+      "size": 34420
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/CitizenFX.Core.Client.dll",
+      "size": 21600
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/CitizenFX.Core.dll",
+      "size": 3727968
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/CitizenFX.Core.pdb",
+      "size": 1585924
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/CitizenFX.Core.xml",
+      "size": 6943172
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/Microsoft.CSharp.dll",
+      "size": 30720
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/Microsoft.CSharp.dll.mdb",
+      "size": 9277
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/Mono.CSharp.dll",
+      "size": 1356800
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/Mono.CSharp.dll.mdb",
+      "size": 438626
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/Mono.Posix.dll",
+      "size": 5120
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/mscorlib.dll",
+      "size": 2804736
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/mscorlib.dll.mdb",
+      "size": 1411475
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/MsgPack.dll",
+      "size": 393728
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/MsgPack.xml",
+      "size": 614468
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/ref/CitizenFX.Core.Client.dll",
+      "size": 1411680
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/ref/CitizenFX.Core.Client.pdb",
+      "size": 425972
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/ref/CitizenFX.Core.Client.xml",
+      "size": 6943172
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/ref/MsgPack.dll",
+      "size": 404064
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/ref/MsgPack.xml",
+      "size": 614468
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/ref/System.Reflection.Metadata.dll",
+      "size": 465104
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Collections.Immutable.dll",
+      "size": 244432
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Configuration.dll",
+      "size": 66048
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Core.dll",
+      "size": 580096
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Core.dll.mdb",
+      "size": 161561
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Data.dll",
+      "size": 6656
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.dll",
+      "size": 1183232
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.dll.mdb",
+      "size": 245737
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Drawing.dll",
+      "size": 13920
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Drawing.pdb",
+      "size": 3988
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.EnterpriseServices.dll",
+      "size": 5632
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Numerics.dll",
+      "size": 60768
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Reflection.Metadata.dll",
+      "size": 465104
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Runtime.Serialization.dll",
+      "size": 477696
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Runtime.Serialization.dll.mdb",
+      "size": 38073
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.ServiceModel.Internals.dll",
+      "size": 70144
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Web.dll",
+      "size": 100864
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Xml.dll",
+      "size": 2769408
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Xml.dll.mdb",
+      "size": 406016
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Xml.Linq.dll",
+      "size": 98816
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/System.Xml.Linq.dll.mdb",
+      "size": 22166
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/CitizenFX.Core.dll",
+      "size": 277088
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/CitizenFX.Core.pdb",
+      "size": 96464
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/CitizenFX.FiveM.dll",
+      "size": 519776
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/CitizenFX.FiveM.NativeImpl.dll",
+      "size": 1123936
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/CitizenFX.FiveM.NativeImpl.pdb",
+      "size": 471704
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/CitizenFX.FiveM.pdb",
+      "size": 154240
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/Native/CitizenFX.FiveM.Native.dll",
+      "size": 1509472
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/Native/CitizenFX.FiveM.Native.pdb",
+      "size": 372840
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/Native/ref/CitizenFX.FiveM.Native.dll",
+      "size": 1061472
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/Native/ref/CitizenFX.FiveM.Native.xml",
+      "size": 5596550
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/ref/CitizenFX.Core.dll",
+      "size": 100448
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/ref/CitizenFX.Core.xml",
+      "size": 539053
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/ref/CitizenFX.FiveM.dll",
+      "size": 310368
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/ref/CitizenFX.FiveM.NativeImpl.dll",
+      "size": 498784
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/ref/CitizenFX.FiveM.NativeImpl.xml",
+      "size": 151
+    },
+    {
+      "path": "citizen/clr2/lib/mono/4.5/v2/ref/CitizenFX.FiveM.xml",
+      "size": 1025910
+    },
+    {
+      "path": "citizen/common/data/gameconfig.xml",
+      "size": 138033
+    },
+    {
+      "path": "citizen/common/data/gta5_cache_y.dat",
+      "size": 1123977
+    },
+    {
+      "path": "citizen/common/data/ui/pausemenu.xml",
+      "size": 247574
+    },
+    {
+      "path": "citizen/consolefont.ttf",
+      "size": 105464
+    },
+    {
+      "path": "citizen/crash-data.json",
+      "size": 2100
+    },
+    {
+      "path": "citizen/font_lib_cfx.gfx",
+      "size": 4923773
+    },
+    {
+      "path": "citizen/game_compliance.bin",
+      "size": 8087
+    },
+    {
+      "path": "citizen/load_profile.json",
+      "size": 35066
+    },
+    {
+      "path": "citizen/locales/ar/LC_MESSAGES/cfx.mo",
+      "size": 7988
+    },
+    {
+      "path": "citizen/locales/ar/LC_MESSAGES/cfx.po",
+      "size": 13693
+    },
+    {
+      "path": "citizen/locales/ca/LC_MESSAGES/cfx.mo",
+      "size": 496
+    },
+    {
+      "path": "citizen/locales/ca/LC_MESSAGES/cfx.po",
+      "size": 7645
+    },
+    {
+      "path": "citizen/locales/cfx.pot",
+      "size": 7579
+    },
+    {
+      "path": "citizen/locales/cs/LC_MESSAGES/cfx.mo",
+      "size": 7028
+    },
+    {
+      "path": "citizen/locales/cs/LC_MESSAGES/cfx.po",
+      "size": 12711
+    },
+    {
+      "path": "citizen/locales/de/LC_MESSAGES/cfx.mo",
+      "size": 7331
+    },
+    {
+      "path": "citizen/locales/de/LC_MESSAGES/cfx.po",
+      "size": 13261
+    },
+    {
+      "path": "citizen/locales/es/LC_MESSAGES/cfx.mo",
+      "size": 7202
+    },
+    {
+      "path": "citizen/locales/es/LC_MESSAGES/cfx.po",
+      "size": 12931
+    },
+    {
+      "path": "citizen/locales/fi/LC_MESSAGES/cfx.mo",
+      "size": 766
+    },
+    {
+      "path": "citizen/locales/fi/LC_MESSAGES/cfx.po",
+      "size": 7916
+    },
+    {
+      "path": "citizen/locales/fil/LC_MESSAGES/cfx.mo",
+      "size": 706
+    },
+    {
+      "path": "citizen/locales/fil/LC_MESSAGES/cfx.po",
+      "size": 7934
+    },
+    {
+      "path": "citizen/locales/fr/LC_MESSAGES/cfx.mo",
+      "size": 7403
+    },
+    {
+      "path": "citizen/locales/fr/LC_MESSAGES/cfx.po",
+      "size": 13272
+    },
+    {
+      "path": "citizen/locales/he/LC_MESSAGES/cfx.mo",
+      "size": 626
+    },
+    {
+      "path": "citizen/locales/he/LC_MESSAGES/cfx.po",
+      "size": 7895
+    },
+    {
+      "path": "citizen/locales/hu/LC_MESSAGES/cfx.mo",
+      "size": 8632
+    },
+    {
+      "path": "citizen/locales/hu/LC_MESSAGES/cfx.po",
+      "size": 12823
+    },
+    {
+      "path": "citizen/locales/it/LC_MESSAGES/cfx.mo",
+      "size": 7123
+    },
+    {
+      "path": "citizen/locales/it/LC_MESSAGES/cfx.po",
+      "size": 12858
+    },
+    {
+      "path": "citizen/locales/ja/LC_MESSAGES/cfx.mo",
+      "size": 455
+    },
+    {
+      "path": "citizen/locales/ja/LC_MESSAGES/cfx.po",
+      "size": 7548
+    },
+    {
+      "path": "citizen/locales/ko/LC_MESSAGES/cfx.mo",
+      "size": 7391
+    },
+    {
+      "path": "citizen/locales/ko/LC_MESSAGES/cfx.po",
+      "size": 13125
+    },
+    {
+      "path": "citizen/locales/nb_NO/LC_MESSAGES/cfx.mo",
+      "size": 6418
+    },
+    {
+      "path": "citizen/locales/nb_NO/LC_MESSAGES/cfx.po",
+      "size": 12046
+    },
+    {
+      "path": "citizen/locales/nl/LC_MESSAGES/cfx.mo",
+      "size": 6996
+    },
+    {
+      "path": "citizen/locales/nl/LC_MESSAGES/cfx.po",
+      "size": 12873
+    },
+    {
+      "path": "citizen/locales/pl/LC_MESSAGES/cfx.mo",
+      "size": 717
+    },
+    {
+      "path": "citizen/locales/pl/LC_MESSAGES/cfx.po",
+      "size": 7949
+    },
+    {
+      "path": "citizen/locales/pt/LC_MESSAGES/cfx.mo",
+      "size": 6787
+    },
+    {
+      "path": "citizen/locales/pt/LC_MESSAGES/cfx.po",
+      "size": 12758
+    },
+    {
+      "path": "citizen/locales/ru/LC_MESSAGES/cfx.mo",
+      "size": 629
+    },
+    {
+      "path": "citizen/locales/ru/LC_MESSAGES/cfx.po",
+      "size": 7872
+    },
+    {
+      "path": "citizen/locales/sv/LC_MESSAGES/cfx.mo",
+      "size": 6916
+    },
+    {
+      "path": "citizen/locales/sv/LC_MESSAGES/cfx.po",
+      "size": 12582
+    },
+    {
+      "path": "citizen/locales/tr/LC_MESSAGES/cfx.mo",
+      "size": 6852
+    },
+    {
+      "path": "citizen/locales/tr/LC_MESSAGES/cfx.po",
+      "size": 12550
+    },
+    {
+      "path": "citizen/locales/vi/LC_MESSAGES/cfx.mo",
+      "size": 2879
+    },
+    {
+      "path": "citizen/locales/vi/LC_MESSAGES/cfx.po",
+      "size": 10100
+    },
+    {
+      "path": "citizen/locales/zh_Hans/LC_MESSAGES/cfx.mo",
+      "size": 6674
+    },
+    {
+      "path": "citizen/locales/zh_Hans/LC_MESSAGES/cfx.po",
+      "size": 12349
+    },
+    {
+      "path": "citizen/locales/zh_Hant/LC_MESSAGES/cfx.mo",
+      "size": 6702
+    },
+    {
+      "path": "citizen/locales/zh_Hant/LC_MESSAGES/cfx.po",
+      "size": 12305
+    },
+    {
+      "path": "citizen/platform/audio/config/categories.dat22.rel",
+      "size": 14620
+    },
+    {
+      "path": "citizen/platform/data/control/default.meta",
+      "size": 28896
+    },
+    {
+      "path": "citizen/platform/data/control/keyboard layout/da.meta",
+      "size": 11530
+    },
+    {
+      "path": "citizen/platform/data/control/settings.meta",
+      "size": 37781
+    },
+    {
+      "path": "citizen/platform-2060/data/control/settings.meta",
+      "size": 38192
+    },
+    {
+      "path": "citizen/platform-2189/data/control/settings.meta",
+      "size": 38192
+    },
+    {
+      "path": "citizen/platform-2372/data/control/settings.meta",
+      "size": 38192
+    },
+    {
+      "path": "citizen/platform-2545/data/control/settings.meta",
+      "size": 38192
+    },
+    {
+      "path": "citizen/platform-2612/data/control/settings.meta",
+      "size": 38192
+    },
+    {
+      "path": "citizen/platform-2699/data/control/settings.meta",
+      "size": 38970
+    },
+    {
+      "path": "citizen/platform-2802/data/control/settings.meta",
+      "size": 38932
+    },
+    {
+      "path": "citizen/platform-2944/data/control/settings.meta",
+      "size": 38935
+    },
+    {
+      "path": "citizen/platform-3095/data/control/settings.meta",
+      "size": 40370
+    },
+    {
+      "path": "citizen/platform-3258/data/control/settings.meta",
+      "size": 40370
+    },
+    {
+      "path": "citizen/platform-3323/data/control/settings.meta",
+      "size": 40370
+    },
+    {
+      "path": "citizen/platform-3407/data/control/settings.meta",
+      "size": 40358
+    },
+    {
+      "path": "citizen/platform-3570/data/control/settings.meta",
+      "size": 40358
+    },
+    {
+      "path": "citizen/platform-3751/data/control/settings.meta",
+      "size": 48111
+    },
+    {
+      "path": "citizen/platform-3788/data/control/settings.meta",
+      "size": 48111
+    },
+    {
+      "path": "citizen/platform-3889/data/control/settings.meta",
+      "size": 48111
+    },
+    {
+      "path": "citizen/release.txt",
+      "size": 5
+    },
+    {
+      "path": "citizen/resources/background_main.jpg",
+      "size": 5948601
+    },
+    {
+      "path": "citizen/resources/base_color.png",
+      "size": 85815
+    },
+    {
+      "path": "citizen/resources/citizen_cursor.png",
+      "size": 431
+    },
+    {
+      "path": "citizen/resources/icons/animation.png",
+      "size": 3685
+    },
+    {
+      "path": "citizen/resources/icons/bounds.png",
+      "size": 546
+    },
+    {
+      "path": "citizen/resources/icons/class.png",
+      "size": 1727
+    },
+    {
+      "path": "citizen/resources/icons/cloth.png",
+      "size": 2918
+    },
+    {
+      "path": "citizen/resources/icons/cube.png",
+      "size": 5251
+    },
+    {
+      "path": "citizen/resources/icons/dict.png",
+      "size": 7932
+    },
+    {
+      "path": "citizen/resources/icons/effect.png",
+      "size": 5914
+    },
+    {
+      "path": "citizen/resources/icons/gfx.png",
+      "size": 2451
+    },
+    {
+      "path": "citizen/resources/icons/image.png",
+      "size": 2529
+    },
+    {
+      "path": "citizen/resources/icons/instance.png",
+      "size": 1609
+    },
+    {
+      "path": "citizen/resources/icons/modelthreed.png",
+      "size": 967
+    },
+    {
+      "path": "citizen/resources/icons/move.png",
+      "size": 2032
+    },
+    {
+      "path": "citizen/resources/icons/navigationpath.png",
+      "size": 1026
+    },
+    {
+      "path": "citizen/resources/icons/node.png",
+      "size": 1445
+    },
+    {
+      "path": "citizen/resources/icons/part.png",
+      "size": 3153
+    },
+    {
+      "path": "citizen/resources/icons/pose.png",
+      "size": 2306
+    },
+    {
+      "path": "citizen/resources/icons/recording.png",
+      "size": 956
+    },
+    {
+      "path": "citizen/resources/icons/rpf.png",
+      "size": 2093
+    },
+    {
+      "path": "citizen/resources/icons/script.png",
+      "size": 2624
+    },
+    {
+      "path": "citizen/resources/icons/xmlfile.png",
+      "size": 3140
+    },
+    {
+      "path": "citizen/ros/launcher_online_config.xml",
+      "size": 1409
+    },
+    {
+      "path": "citizen/ros/legacy_titles.json",
+      "size": 1616
+    },
+    {
+      "path": "citizen/ros/recognised_titles.json",
+      "size": 4270
+    },
+    {
+      "path": "citizen/ros/ros.crt",
+      "size": 1514
+    },
+    {
+      "path": "citizen/ros/ros.key",
+      "size": 1732
+    },
+    {
+      "path": "citizen/ros/title_metadata.json",
+      "size": 12907
+    },
+    {
+      "path": "citizen/scripting/.gitignore",
+      "size": 16
+    },
+    {
+      "path": "citizen/scripting/lua/.gitignore",
+      "size": 85
+    },
+    {
+      "path": "citizen/scripting/lua/deferred.lua",
+      "size": 5630
+    },
+    {
+      "path": "citizen/scripting/lua/graph.lua",
+      "size": 42208
+    },
+    {
+      "path": "citizen/scripting/lua/json.lua",
+      "size": 23128
+    },
+    {
+      "path": "citizen/scripting/lua/MessagePack.lua",
+      "size": 23910
+    },
+    {
+      "path": "citizen/scripting/lua/natives_0193D0AF.lua",
+      "size": 2074020
+    },
+    {
+      "path": "citizen/scripting/lua/natives_0193D0AF.zip",
+      "size": 1832307
+    },
+    {
+      "path": "citizen/scripting/lua/natives_21E43A33.lua",
+      "size": 2074020
+    },
+    {
+      "path": "citizen/scripting/lua/natives_21E43A33.zip",
+      "size": 1814493
+    },
+    {
+      "path": "citizen/scripting/lua/natives_loader.lua",
+      "size": 2307
+    },
+    {
+      "path": "citizen/scripting/lua/natives_server.lua",
+      "size": 173331
+    },
+    {
+      "path": "citizen/scripting/lua/natives_server.zip",
+      "size": 228871
+    },
+    {
+      "path": "citizen/scripting/lua/natives_universal.lua",
+      "size": 2074020
+    },
+    {
+      "path": "citizen/scripting/lua/natives_universal.zip",
+      "size": 4139723
+    },
+    {
+      "path": "citizen/scripting/lua/ny_universal.lua",
+      "size": 374429
+    },
+    {
+      "path": "citizen/scripting/lua/ny_universal.zip",
+      "size": 840768
+    },
+    {
+      "path": "citizen/scripting/lua/rdr3_universal.lua",
+      "size": 1412122
+    },
+    {
+      "path": "citizen/scripting/lua/rdr3_universal.zip",
+      "size": 3253340
+    },
+    {
+      "path": "citizen/scripting/lua/scheduler.lua",
+      "size": 22022
+    },
+    {
+      "path": "citizen/scripting/resource_init.lua",
+      "size": 900
+    },
+    {
+      "path": "citizen/scripting/rpc_natives.json",
+      "size": 15719
+    },
+    {
+      "path": "citizen/scripting/v8/.gitattributes",
+      "size": 11
+    },
+    {
+      "path": "citizen/scripting/v8/.gitignore",
+      "size": 74
+    },
+    {
+      "path": "citizen/scripting/v8/9.3/icudtl.dat",
+      "size": 10185008
+    },
+    {
+      "path": "citizen/scripting/v8/9.3/icudtl_extra.dat",
+      "size": 1818128
+    },
+    {
+      "path": "citizen/scripting/v8/9.3/snapshot_blob.bin",
+      "size": 49307
+    },
+    {
+      "path": "citizen/scripting/v8/console.js",
+      "size": 11014
+    },
+    {
+      "path": "citizen/scripting/v8/eventemitter2.js",
+      "size": 22607
+    },
+    {
+      "path": "citizen/scripting/v8/icudtl.dat",
+      "size": 10410272
+    },
+    {
+      "path": "citizen/scripting/v8/index.d.ts",
+      "size": 6002
+    },
+    {
+      "path": "citizen/scripting/v8/main.js",
+      "size": 23589
+    },
+    {
+      "path": "citizen/scripting/v8/msgpack.js",
+      "size": 52256
+    },
+    {
+      "path": "citizen/scripting/v8/natives_0193D0AF.d.ts",
+      "size": 2419510
+    },
+    {
+      "path": "citizen/scripting/v8/natives_0193D0AF.js",
+      "size": 2232271
+    },
+    {
+      "path": "citizen/scripting/v8/natives_21E43A33.d.ts",
+      "size": 2419510
+    },
+    {
+      "path": "citizen/scripting/v8/natives_21E43A33.js",
+      "size": 2232271
+    },
+    {
+      "path": "citizen/scripting/v8/natives_blob.bin",
+      "size": 2995
+    },
+    {
+      "path": "citizen/scripting/v8/natives_server.d.ts",
+      "size": 167978
+    },
+    {
+      "path": "citizen/scripting/v8/natives_server.js",
+      "size": 184602
+    },
+    {
+      "path": "citizen/scripting/v8/natives_universal.d.ts",
+      "size": 2419510
+    },
+    {
+      "path": "citizen/scripting/v8/natives_universal.js",
+      "size": 2232271
+    },
+    {
+      "path": "citizen/scripting/v8/ny_universal.d.ts",
+      "size": 307787
+    },
+    {
+      "path": "citizen/scripting/v8/ny_universal.js",
+      "size": 438151
+    },
+    {
+      "path": "citizen/scripting/v8/rdr3_universal.d.ts",
+      "size": 1499837
+    },
+    {
+      "path": "citizen/scripting/v8/rdr3_universal.js",
+      "size": 1573781
+    },
+    {
+      "path": "citizen/scripting/v8/timer.js",
+      "size": 7215
+    },
+    {
+      "path": "citizen/shaderz/im3d.fx",
+      "size": 1709
+    },
+    {
+      "path": "citizen/shaderz/im3d.fxh",
+      "size": 3833
+    },
+    {
+      "path": "citizen/shaderz/makeshader.cmd",
+      "size": 3428
+    },
+    {
+      "path": "citizen/shaderz/makeshaders.cmd",
+      "size": 267
+    },
+    {
+      "path": "citizen/shaderz/outlinez.fx",
+      "size": 2424
+    },
+    {
+      "path": "citizen/shaderz/outlinez_firm.fx",
+      "size": 1769
+    },
+    {
+      "path": "citizen/shaderz/outlinez_mask.fx",
+      "size": 717
+    },
+    {
+      "path": "citizen/shaderz/preloadcfx.list",
+      "size": 56
+    },
+    {
+      "path": "citizen/shaderz/win32_40_final/im3d.fxc",
+      "size": 10021
+    },
+    {
+      "path": "citizen/shaderz/win32_40_final/outlinez.fxc",
+      "size": 5092
+    },
+    {
+      "path": "citizen/shaderz/win32_40_final/outlinez_firm.fxc",
+      "size": 4361
+    },
+    {
+      "path": "citizen/shaderz/win32_40_final/outlinez_mask.fxc",
+      "size": 1883
+    },
+    {
+      "path": "citizen/shaderz/win32_40_lq_final/im3d.fxc",
+      "size": 10021
+    },
+    {
+      "path": "citizen/shaderz/win32_40_lq_final/outlinez.fxc",
+      "size": 5092
+    },
+    {
+      "path": "citizen/shaderz/win32_40_lq_final/outlinez_firm.fxc",
+      "size": 4361
+    },
+    {
+      "path": "citizen/shaderz/win32_40_lq_final/outlinez_mask.fxc",
+      "size": 1883
+    },
+    {
+      "path": "citizen/streaming_surrogate.rpf",
+      "size": 0
+    },
+    {
+      "path": "citizen/ui-big.zip",
+      "size": 5580933
+    },
+    {
+      "path": "citizen/ui.zip",
+      "size": 4018099
+    },
+    {
+      "path": "citizen/version.txt",
+      "size": 10
+    },
+    {
+      "path": "citizen/VisualElements/VisualElements_150.png",
+      "size": 12212
+    },
+    {
+      "path": "citizen/VisualElements/VisualElements_70.png",
+      "size": 5162
+    },
+    {
+      "path": "citizen-devtools.dll",
+      "size": 417376
+    },
+    {
+      "path": "citizen-game-ipc.dll",
+      "size": 183904
+    },
+    {
+      "path": "citizen-game-main.dll",
+      "size": 1264736
+    },
+    {
+      "path": "citizen-legacy-net-resources.dll",
+      "size": 579168
+    },
+    {
+      "path": "citizen-level-loader-five.dll",
+      "size": 482400
+    },
+    {
+      "path": "citizen-mod-loader-five.dll",
+      "size": 281696
+    },
+    {
+      "path": "citizen-playernames-five.dll",
+      "size": 220256
+    },
+    {
+      "path": "citizen-resources-client.dll",
+      "size": 1034336
+    },
+    {
+      "path": "citizen-resources-core.dll",
+      "size": 708704
+    },
+    {
+      "path": "citizen-resources-gta.dll",
+      "size": 314976
+    },
+    {
+      "path": "citizen-resources-metadata-lua.dll",
+      "size": 658528
+    },
+    {
+      "path": "citizen-scripting-core.dll",
+      "size": 1198688
+    },
+    {
+      "path": "citizen-scripting-lua.dll",
+      "size": 8560224
+    },
+    {
+      "path": "citizen-scripting-mono-v2.dll",
+      "size": 220256
+    },
+    {
+      "path": "citizen-scripting-mono.dll",
+      "size": 230496
+    },
+    {
+      "path": "citizen-scripting-v8-v12.4.dll",
+      "size": 33798752
+    },
+    {
+      "path": "citizen-scripting-v8client.dll",
+      "size": 414816
+    },
+    {
+      "path": "citizen-scripting-v8node.dll",
+      "size": 471136
+    },
+    {
+      "path": "CitizenFX_SubProcess_chrome.bin",
+      "size": 428128
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_1604_aslr.bin",
+      "size": 3515872
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_1_aslr.bin",
+      "size": 811616
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_2060_aslr.bin",
+      "size": 3538600
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_2189_aslr.bin",
+      "size": 3547152
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_2372_aslr.bin",
+      "size": 3562528
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_2545_aslr.bin",
+      "size": 3579320
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_2612_aslr.bin",
+      "size": 3579432
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_2699_aslr.bin",
+      "size": 3603264
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_2802_aslr.bin",
+      "size": 3592448
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_2944_aslr.bin",
+      "size": 3607896
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_3095_aslr.bin",
+      "size": 3619112
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_3258_aslr.bin",
+      "size": 3629264
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_3323_aslr.bin",
+      "size": 3637328
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_3407_aslr.bin",
+      "size": 3647744
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_3570_aslr.bin",
+      "size": 3658528
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_3751_aslr.bin",
+      "size": 3669400
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_3788_aslr.bin",
+      "size": 3669688
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_3889_aslr.bin",
+      "size": 811616
+    },
+    {
+      "path": "CitizenFX_SubProcess_game_mtl.bin",
+      "size": 1230328
+    },
+    {
+      "path": "CitizenGame.dll",
+      "size": 253024
+    },
+    {
+      "path": "conhost-v2.dll",
+      "size": 690272
+    },
+    {
+      "path": "CoreRT.dll",
+      "size": 1573984
+    },
+    {
+      "path": "debug-net.dll",
+      "size": 234080
+    },
+    {
+      "path": "debug-script.dll",
+      "size": 66656
+    },
+    {
+      "path": "devcon.dll",
+      "size": 276064
+    },
+    {
+      "path": "devtools-five.dll",
+      "size": 541280
+    },
+    {
+      "path": "discord.dll",
+      "size": 437856
+    },
+    {
+      "path": "extra-natives-five.dll",
+      "size": 1633888
+    },
+    {
+      "path": "FiveM.com",
+      "size": 313856
+    },
+    {
+      "path": "FiveM_Diag.exe",
+      "size": 825952
+    },
+    {
+      "path": "font-renderer.dll",
+      "size": 297056
+    },
+    {
+      "path": "fxdk-main.dll",
+      "size": 2452576
+    },
+    {
+      "path": "glue.dll",
+      "size": 2293856
+    },
+    {
+      "path": "gta-core-five.dll",
+      "size": 1413728
+    },
+    {
+      "path": "gta-game-five.dll",
+      "size": 222816
+    },
+    {
+      "path": "gta-mission-cleanup-five.dll",
+      "size": 66656
+    },
+    {
+      "path": "gta-net-five.dll",
+      "size": 1158240
+    },
+    {
+      "path": "gta-streaming-five.dll",
+      "size": 987232
+    },
+    {
+      "path": "handling-loader-five.dll",
+      "size": 319584
+    },
+    {
+      "path": "http-client.dll",
+      "size": 268384
+    },
+    {
+      "path": "imgui.dll",
+      "size": 1499744
+    },
+    {
+      "path": "legitimacy.dll",
+      "size": 12759136
+    },
+    {
+      "path": "libuv.dll",
+      "size": 265312
+    },
+    {
+      "path": "loading-screens-five.dll",
+      "size": 524896
+    },
+    {
+      "path": "lovely-script.dll",
+      "size": 176224
+    },
+    {
+      "path": "mojo.dll",
+      "size": 4525152
+    },
+    {
+      "path": "msobj140.dll",
+      "size": 140848
+    },
+    {
+      "path": "mspdbcore.dll",
+      "size": 639768
+    },
+    {
+      "path": "net-base.dll",
+      "size": 187488
+    },
+    {
+      "path": "net-http-server.dll",
+      "size": 405600
+    },
+    {
+      "path": "net-packet.dll",
+      "size": 66144
+    },
+    {
+      "path": "net-tcp-server.dll",
+      "size": 461920
+    },
+    {
+      "path": "net.dll",
+      "size": 911968
+    },
+    {
+      "path": "nng.dll",
+      "size": 198240
+    },
+    {
+      "path": "node.dll",
+      "size": 40666720
+    },
+    {
+      "path": "nui-core.dll",
+      "size": 1929824
+    },
+    {
+      "path": "nui-gsclient.dll",
+      "size": 364640
+    },
+    {
+      "path": "nui-resources.dll",
+      "size": 386656
+    },
+    {
+      "path": "pool-sizes-state.dll",
+      "size": 283744
+    },
+    {
+      "path": "rage-allocator-five.dll",
+      "size": 175712
+    },
+    {
+      "path": "rage-device-five.dll",
+      "size": 401504
+    },
+    {
+      "path": "rage-formats-x.dll",
+      "size": 412256
+    },
+    {
+      "path": "rage-graphics-five.dll",
+      "size": 765536
+    },
+    {
+      "path": "rage-input-five.dll",
+      "size": 361056
+    },
+    {
+      "path": "rage-nutsnbolts-five.dll",
+      "size": 193632
+    },
+    {
+      "path": "rage-scripting-five.dll",
+      "size": 1716320
+    },
+    {
+      "path": "RGL-ElevationHelper.exe",
+      "size": 777824
+    },
+    {
+      "path": "scrbind-base.dll",
+      "size": 167520
+    },
+    {
+      "path": "scrbind-formats.dll",
+      "size": 66656
+    },
+    {
+      "path": "scripthookv.dll",
+      "size": 268896
+    },
+    {
+      "path": "scripting-gta.dll",
+      "size": 279136
+    },
+    {
+      "path": "steam_api64.dll",
+      "size": 319584
+    },
+    {
+      "path": "sticky.dll",
+      "size": 219232
+    },
+    {
+      "path": "tool-formats.dll",
+      "size": 1397344
+    },
+    {
+      "path": "tool-vehrec.dll",
+      "size": 269408
+    },
+    {
+      "path": "v8-9.3.345.16.dll",
+      "size": 15259744
+    },
+    {
+      "path": "vfs-core.dll",
+      "size": 288352
+    },
+    {
+      "path": "vfs-impl-rage.dll",
+      "size": 217184
+    },
+    {
+      "path": "voip-mumble.dll",
+      "size": 3178080
+    }
+  ]
+}

@@ -1,0 +1,300 @@
+use serde::Serialize;
+use vw_core::{config, connect, diagnose, install::Install, logs, manifest, repair, server, update};
+
+type CommandResult<T> = Result<T, String>;
+
+const DEFAULT_UPDATE_REPO: &str = "Gvx14/VW-Launcher";
+
+#[derive(Serialize)]
+struct InstallView {
+    found: bool,
+    install: Option<Install>,
+}
+
+#[derive(Serialize)]
+struct LogView {
+    path: String,
+    lines: Vec<String>,
+}
+
+fn install() -> Option<Install> {
+    let config = config::load();
+    match config.five_m_root {
+        Some(root) => Install::at(&root).ok(),
+        None => Install::detect().ok(),
+    }
+}
+
+#[tauri::command]
+fn app_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
+#[tauri::command]
+fn install_info() -> InstallView {
+    match install() {
+        Some(install) => InstallView {
+            found: true,
+            install: Some(install),
+        },
+        None => InstallView {
+            found: false,
+            install: None,
+        },
+    }
+}
+
+#[tauri::command]
+async fn check_files(verify_hash: bool) -> CommandResult<serde_json::Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let install = install().ok_or("FiveM install not found")?;
+        let found = manifest::load(&config::dir()).map_err(|error| error.to_string())?;
+        let report = found.check(&install, verify_hash);
+        serde_json::to_value(report).map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+fn play() -> CommandResult<String> {
+    let uri = connect::uri(&config::load().server.host);
+    connect::open(&uri).map_err(|error| error.to_string())?;
+    Ok(uri)
+}
+
+#[tauri::command]
+fn read_log(lines: usize) -> CommandResult<Option<LogView>> {
+    let Some(install) = install() else {
+        return Ok(None);
+    };
+    let Some(entry) = logs::newest(&install).map_err(|error| error.to_string())? else {
+        return Ok(None);
+    };
+    let tail = logs::tail(&entry.path, lines).map_err(|error| error.to_string())?;
+    Ok(Some(LogView {
+        path: entry.path.display().to_string(),
+        lines: tail,
+    }))
+}
+
+#[tauri::command]
+fn run_diagnosis() -> CommandResult<diagnose::Diagnosis> {
+    let install = install().ok_or("FiveM install not found")?;
+    let entry = logs::newest(&install)
+        .map_err(|error| error.to_string())?
+        .ok_or("no logs found")?;
+    let lines = logs::tail(&entry.path, 4000).map_err(|error| error.to_string())?;
+    Ok(diagnose::run(&lines))
+}
+
+#[tauri::command]
+async fn server_status() -> CommandResult<server::Status> {
+    let target = config::load().server.status_url;
+    tauri::async_runtime::spawn_blocking(move || match server::status(&target) {
+        Ok(status) => status,
+        Err(_) => server::offline(0),
+    })
+    .await
+    .map_err(|error| error.to_string())
+}
+
+fn backup_dir() -> std::path::PathBuf {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or(0);
+    config::dir().join("backup").join(stamp.to_string())
+}
+
+fn repair_rules(install: &Install) -> Vec<String> {
+    let Ok(Some(entry)) = logs::newest(install) else {
+        return Vec::new();
+    };
+    let Ok(lines) = logs::tail(&entry.path, 4000) else {
+        return Vec::new();
+    };
+    let mut rules: Vec<String> = diagnose::run(&lines)
+        .findings
+        .into_iter()
+        .map(|finding| finding.rule.to_string())
+        .collect();
+    rules.sort();
+    rules.dedup();
+    rules
+}
+
+#[tauri::command]
+async fn repair_plan() -> CommandResult<repair::Plan> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let install = install().ok_or_else(|| "FiveM install not found".to_string())?;
+        let rules = repair_rules(&install);
+        Ok(repair::plan(&install, &rules, &backup_dir()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn repair_apply() -> CommandResult<repair::Outcome> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let install = install().ok_or_else(|| "FiveM install not found".to_string())?;
+        let rules = repair_rules(&install);
+        let plan = repair::plan(&install, &rules, &backup_dir());
+        repair::apply(&install, &plan).map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+fn open_folder(path: String) -> CommandResult<()> {
+    if !std::path::Path::new(&path).is_dir() {
+        return Err("folder not found".to_string());
+    }
+    launch(&path)
+}
+
+#[tauri::command]
+fn open_url(url: String) -> CommandResult<()> {
+    let safe = url.starts_with("https://")
+        && !url.contains('"')
+        && !url.chars().any(char::is_whitespace);
+    if !safe {
+        return Err("only https links are allowed".to_string());
+    }
+    launch(&url)
+}
+
+#[cfg(target_os = "windows")]
+fn launch(target: &str) -> CommandResult<()> {
+    std::process::Command::new("cmd")
+        .args(["/C", "start", "", target])
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(target_os = "macos")]
+fn launch(target: &str) -> CommandResult<()> {
+    std::process::Command::new("open")
+        .arg(target)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn launch(target: &str) -> CommandResult<()> {
+    std::process::Command::new("xdg-open")
+        .arg(target)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn get_settings() -> config::Config {
+    config::load()
+}
+
+#[tauri::command]
+fn set_language(language: config::Language) -> CommandResult<()> {
+    let mut current = config::load();
+    current.language = language;
+    config::save(&current).map_err(|error| error.to_string())
+}
+
+fn update_repo() -> String {
+    if let Ok(value) = std::env::var("VW_UPDATE_REPO") {
+        let trimmed = value.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    config::load()
+        .update_repo
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| DEFAULT_UPDATE_REPO.to_string())
+}
+
+#[tauri::command]
+async fn update_check() -> CommandResult<update::UpdateInfo> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let release = update::check(&update_repo(), env!("CARGO_PKG_VERSION"))?;
+        Ok::<_, vw_core::Error>(release.info)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+async fn update_install(app: tauri::AppHandle) -> CommandResult<()> {
+    let release = tauri::async_runtime::spawn_blocking(|| {
+        let repo = update_repo();
+        let release = update::check(&repo, env!("CARGO_PKG_VERSION"))?;
+        if !release.info.available {
+            return Err(vw_core::Error::Update("already up to date".into()));
+        }
+        Ok::<_, vw_core::Error>(release)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())?;
+
+    let dir = config::dir().join("update");
+    let installer = tauri::async_runtime::spawn_blocking(move || update::download(&release, &dir))
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())?;
+
+    launch_installer(&installer).map_err(|error| error.to_string())?;
+    app.exit(0);
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn launch_installer(path: &std::path::Path) -> CommandResult<()> {
+    // Wait for this process to exit so the installer can replace the exe.
+    let script = format!(
+        "Wait-Process -Id {} -ErrorAction SilentlyContinue; Start-Process -FilePath $env:VW_UPDATE_INSTALLER -ArgumentList '/S'",
+        std::process::id()
+    );
+    std::process::Command::new("powershell")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
+        .env("VW_UPDATE_INSTALLER", path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn launch_installer(_path: &std::path::Path) -> CommandResult<()> {
+    Err("self-update is only supported on Windows".to_string())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            app_version,
+            install_info,
+            check_files,
+            play,
+            read_log,
+            run_diagnosis,
+            server_status,
+            update_check,
+            update_install,
+            get_settings,
+            set_language,
+            repair_plan,
+            repair_apply,
+            open_folder,
+            open_url
+        ])
+        .run(tauri::generate_context!())
+        .expect("failed to start VW Launcher");
+}

@@ -1,0 +1,99 @@
+import { invoke } from "@tauri-apps/api/core";
+
+export type Edition = "legacy" | "enhanced";
+
+export interface Install {
+  root_dir: string;
+  app_dir: string;
+  executable: string;
+  game_path: string | null;
+  default_build: number | null;
+  update_channel: string | null;
+  pure_level: number | null;
+  edition: Edition;
+}
+
+export interface InstallView {
+  found: boolean;
+  install: Install | null;
+}
+
+export interface CheckReport {
+  checked: number;
+  missing: string[];
+  changed: string[];
+  stale_manifest: boolean;
+  manifest_build: number | null;
+}
+
+export interface LogView {
+  path: string;
+  lines: string[];
+}
+
+export interface Finding {
+  rule: string;
+  evidence: string[];
+}
+
+export interface Diagnosis {
+  lines_inspected: number;
+  findings: Finding[];
+}
+
+export interface Status {
+  online: boolean;
+  clients: number;
+  max_clients: number;
+  resources: number;
+  latency_ms: number;
+}
+
+export interface Config {
+  language: "th" | "en";
+  server: { host: string; status_url: string; label: string };
+  five_m_root: string | null;
+  update_repo?: string | null;
+}
+
+export interface UpdateInfo {
+  current: string;
+  latest: string;
+  available: boolean;
+  notes: string;
+  url: string;
+  size: number;
+  published_at: string | null;
+}
+
+export type RepairAction =
+  | { kind: "clear_cache"; dirs: string[] }
+  | { kind: "move_file"; path: string };
+
+export interface RepairPlan {
+  actions: RepairAction[];
+  backup_dir: string;
+}
+
+export interface RepairOutcome {
+  moved: string[];
+  backup_dir: string;
+}
+
+export const api = {
+  appVersion: () => invoke<string>("app_version"),
+  installInfo: () => invoke<InstallView>("install_info"),
+  checkFiles: (verifyHash = false) => invoke<CheckReport>("check_files", { verifyHash }),
+  play: () => invoke<string>("play"),
+  readLog: (lines = 120) => invoke<LogView | null>("read_log", { lines }),
+  diagnose: () => invoke<Diagnosis>("run_diagnosis"),
+  status: () => invoke<Status>("server_status"),
+  updateCheck: () => invoke<UpdateInfo>("update_check"),
+  updateInstall: () => invoke<void>("update_install"),
+  settings: () => invoke<Config>("get_settings"),
+  setLanguage: (language: "th" | "en") => invoke<void>("set_language", { language }),
+  repairPlan: () => invoke<RepairPlan>("repair_plan"),
+  repairApply: () => invoke<RepairOutcome>("repair_apply"),
+  openFolder: (path: string) => invoke<void>("open_folder", { path }),
+  openUrl: (url: string) => invoke<void>("open_url", { url }),
+};

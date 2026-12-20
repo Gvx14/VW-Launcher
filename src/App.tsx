@@ -1,0 +1,431 @@
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import bandPhoto from "@/assets/band-photo.webp";
+import { PageDock, type Page } from "@/components/page-dock";
+import { WindowBar } from "@/components/window-bar";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Home } from "@/pages/home";
+import { SystemPage } from "@/pages/system";
+import { api, type CheckReport, type Config, type Diagnosis, type InstallView, type LogView, type Status, type UpdateInfo } from "@/api";
+import { dictionaries, type Language } from "@/i18n";
+import { buildPresenceGrid, readSamples, recordSample } from "@/lib/presence";
+import { describeError } from "@/lib/error-text";
+import { buildReport } from "@/lib/report";
+import { copyText } from "@/components/ui/copy-button";
+
+const STATUS_POLL_MS = 15_000;
+
+interface Notice {
+  code: "play" | "check" | "manifest";
+  detail?: string;
+}
+
+type UpdateState =
+  | { status: "idle" }
+  | { status: "checking" }
+  | { status: "up-to-date"; info: UpdateInfo }
+  | { status: "available"; info: UpdateInfo }
+  | { status: "downloading"; info: UpdateInfo }
+  | { status: "error"; error: string };
+
+export default function App() {
+  const [language, setLanguage] = useState<Language>("th");
+  const [page, setPage] = useState<Page>("home");
+  const [config, setConfig] = useState<Config | null>(null);
+  const [install, setInstall] = useState<InstallView | null>(null);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const [presence, setPresence] = useState(() => buildPresenceGrid(readSamples()));
+  const [refreshing, setRefreshing] = useState(false);
+  const [report, setReport] = useState<CheckReport | null>(null);
+  const [reportAt, setReportAt] = useState<number | null>(null);
+  const [log, setLog] = useState<LogView | null>(null);
+  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [joined, setJoined] = useState(false);
+  const [systemTab, setSystemTab] = useState("files");
+  const [version, setVersion] = useState("");
+  const [reportCopied, setReportCopied] = useState(false);
+  const [update, setUpdate] = useState<UpdateState>({ status: "idle" });
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [windowActive, setWindowActive] = useState(true);
+
+  const t = dictionaries[language];
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  // Mark the window idle when it is hidden or not focused: CSS animations stop
+  // and the status poll pauses, so the launcher costs little while the game runs.
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => {
+      const idle = document.hidden || !document.hasFocus();
+      root.dataset.windowState = idle ? "paused" : "active";
+      setWindowActive(!idle);
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("focus", sync);
+    window.addEventListener("blur", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("blur", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    void api.settings().then((settings) => {
+      setConfig(settings);
+      setLanguage(settings.language);
+    });
+    void api.installInfo().then(setInstall);
+    void api.appVersion().then(setVersion).catch(() => setVersion(""));
+    void loadLog();
+    void api.diagnose().then(setDiagnosis).catch(() => setDiagnosis(null));
+    void checkUpdate(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Poll only while the window is in use. When it comes back, fetch at once so
+  // the numbers are current before the next interval.
+  useEffect(() => {
+    if (!windowActive) return;
+    let active = true;
+    let inFlight = false;
+    const poll = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const next = await api.status();
+        if (!active) return;
+        setStatus(next);
+        setCheckFailed(false);
+        setPresence(buildPresenceGrid(recordSample(next.clients)));
+        setCheckedAt(Date.now());
+      } catch {
+        // A failed check must not stop the timer. Keep the last good time, so
+        // the label shows how old the last answer is.
+        if (active) {
+          setStatus(null);
+          setCheckFailed(true);
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+    void poll();
+    const timer = setInterval(poll, STATUS_POLL_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [windowActive]);
+
+  const refreshStatus = async () => {
+    setRefreshing(true);
+    try {
+      const next = await api.status();
+      setStatus(next);
+      setCheckFailed(false);
+      setPresence(buildPresenceGrid(recordSample(next.clients)));
+      setCheckedAt(Date.now());
+    } catch {
+      setStatus(null);
+      setCheckFailed(true);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const loadLog = async () => {
+    try {
+      setLog(await api.readLog(200));
+    } catch {
+      setLog(null);
+    }
+  };
+
+  const refreshLog = async () => {
+    await loadLog();
+    try {
+      setDiagnosis(await api.diagnose());
+    } catch {
+      setDiagnosis(null);
+    }
+  };
+
+  const toggleLanguage = async () => {
+    const next: Language = language === "th" ? "en" : "th";
+    setLanguage(next);
+    await api.setLanguage(next);
+  };
+
+  const join = async () => {
+    setJoining(true);
+    setNotice(null);
+    setJoined(false);
+    try {
+      await api.play();
+      setJoined(true);
+      setTimeout(() => setJoined(false), 5000);
+    } catch (error) {
+      setNotice({ code: "play", detail: String(error) });
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey) {
+        if (event.key === "1") {
+          event.preventDefault();
+          setPage("home");
+        }
+        if (event.key === "2") {
+          event.preventDefault();
+          setPage("system");
+        }
+        return;
+      }
+      if (event.key !== "Enter" || event.repeat || event.defaultPrevented) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest("button, a, input, textarea, select, [role='dialog']") ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (page !== "home" || joining || !status?.online) return;
+      event.preventDefault();
+      void join();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [page, joining, status, join]);
+
+  const check = async () => {
+    setChecking(true);
+    setNotice(null);
+    try {
+      setReport(await api.checkFiles());
+      setReportAt(Date.now());
+    } catch (error) {
+      const detail = String(error);
+      setNotice({
+        code: /manifest/i.test(detail) ? "manifest" : "check",
+        detail,
+      });
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const noticeView = notice
+    ? {
+        text:
+          notice.code === "play"
+            ? t.errPlay
+            : notice.code === "manifest"
+              ? t.errManifest
+              : t.errCheck,
+        detail: notice.code === "manifest" ? undefined : describeError(notice.detail, t),
+      }
+    : null;
+
+  const retryNotice = () => {
+    if (!notice) return;
+    if (notice.code === "play") void join();
+    else void check();
+  };
+
+  const checkUpdate = async (silent = false) => {
+    setUpdate({ status: "checking" });
+    try {
+      const info = await api.updateCheck();
+      setUpdate(info.available ? { status: "available", info } : { status: "up-to-date", info });
+    } catch (error) {
+      setUpdate(silent ? { status: "idle" } : { status: "error", error: String(error) });
+    }
+  };
+
+  const installUpdate = async (info: UpdateInfo) => {
+    setUpdate({ status: "downloading", info });
+    try {
+      await api.updateInstall();
+    } catch (error) {
+      setUpdate({ status: "error", error: String(error) });
+    }
+  };
+
+  const updateStatusText =
+    update.status === "checking"
+      ? t.updateChecking
+      : update.status === "up-to-date"
+        ? t.updateUpToDate
+        : update.status === "available"
+          ? t.updateAvailable.replace("{version}", update.info.latest)
+          : update.status === "downloading"
+            ? t.updateDownloading
+            : update.status === "error"
+              ? t.updateFailed
+              : "";
+
+  const copyReport = async () => {
+    const text = buildReport({
+      t,
+      language,
+      version,
+      install,
+      config,
+      status,
+      checkFailed,
+      report,
+      reportAt,
+      log,
+      diagnosis,
+      now: Date.now(),
+    });
+    if (await copyText(text)) {
+      setReportCopied(true);
+      window.setTimeout(() => setReportCopied(false), 1600);
+    }
+  };
+
+  return (
+    <div className="h-screen w-screen bg-transparent">
+      <div className="relative isolate flex h-full w-full flex-col overflow-hidden rounded-[6px] border border-foreground/10 bg-background">
+        {page === "home" ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-12 bottom-0 -z-10 overflow-hidden"
+          >
+            <img
+              src={bandPhoto}
+              alt=""
+              draggable={false}
+              className="size-full scale-105 object-cover object-[50%_32%] blur-[4px] brightness-[0.58] saturate-[0.85]"
+            />
+            {/*
+              One photo spans from the top bar to the bottom edge. A theme-coloured
+              gradient sits on top of it and fades upward, so the photo shows through
+              behind the cards and settles into the theme colour at the bottom.
+            */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_top,var(--background)_0%,color-mix(in_srgb,var(--background)_90%,transparent)_28%,color-mix(in_srgb,var(--background)_55%,transparent)_52%,transparent_76%)]" />
+          </div>
+        ) : null}
+        <WindowBar
+          language={language}
+          onToggleLanguage={() => void toggleLanguage()}
+          t={t}
+        />
+
+        {update.status === "available" ||
+        update.status === "downloading" ||
+        update.status === "error" ? (
+          <div className="shrink-0 px-2 pt-2">
+            <Alert className="items-center">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <AlertTitle>
+                  {update.status === "error"
+                    ? t.updateFailed
+                    : update.status === "downloading"
+                      ? t.updateDownloading
+                      : t.updateAvailable.replace("{version}", update.info.latest)}
+                </AlertTitle>
+                {update.status === "error" ? (
+                  <AlertDescription className="truncate" title={update.error}>
+                    {update.error}
+                  </AlertDescription>
+                ) : null}
+              </div>
+              {update.status === "available" ? (
+                <Button size="sm" onClick={() => void installUpdate(update.info)}>
+                  {t.updateNow}
+                </Button>
+              ) : null}
+            </Alert>
+          </div>
+        ) : null}
+
+        <main
+          aria-label={page === "home" ? t.navHome : t.navSystem}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={page}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+          {page === "home" ? (
+            <Home
+              t={t}
+              language={language}
+              status={status}
+              checkFailed={checkFailed}
+              config={config}
+              report={report}
+              diagnosis={diagnosis}
+              presence={presence}
+              joining={joining}
+              joined={joined}
+              checking={checking}
+              checkedAt={checkedAt}
+              refreshing={refreshing}
+              windowActive={windowActive}
+              notice={noticeView}
+              onPlay={() => void join()}
+              onRetryNotice={retryNotice}
+              onRefreshStatus={() => void refreshStatus()}
+              onOpenLog={() => {
+                setSystemTab("log");
+                setPage("system");
+              }}
+              onOpenFiles={() => {
+                setSystemTab("files");
+                setPage("system");
+                if (!report) void check();
+              }}
+            />
+          ) : (
+            <SystemPage
+              t={t}
+              install={install}
+              config={config}
+              log={log}
+              diagnosis={diagnosis}
+              report={report}
+              checking={checking}
+              reportAt={reportAt}
+              tab={systemTab}
+              onTabChange={setSystemTab}
+              notice={noticeView}
+              onCheck={() => void check()}
+              onRetryNotice={retryNotice}
+              onRefreshLog={() => void refreshLog()}
+              reportCopied={reportCopied}
+              onCopyReport={() => void copyReport()}
+              updateStatusText={updateStatusText}
+              updateBusy={update.status === "checking" || update.status === "downloading"}
+              onCheckUpdate={() => void checkUpdate()}
+            />
+          )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+
+        <PageDock page={page} onPage={setPage} t={t} />
+      </div>
+    </div>
+  );
+}
