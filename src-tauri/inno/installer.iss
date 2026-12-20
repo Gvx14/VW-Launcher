@@ -2,7 +2,7 @@
 ; Modern dark UI (WizardStyle=modern) like VS Code.
 
 #define MyAppName "VW Launcher"
-#define MyAppVersion "1.0.5"
+#define MyAppVersion "1.0.6"
 #define MyAppPublisher "VW Launcher"
 #define MyAppExeName "vw-launcher.exe"
 
@@ -62,6 +62,8 @@ begin
 end;
 
 procedure InitializeWizard;
+var
+  RegValue: String;
 begin
   FiveMPage := CreateCustomPage(wpSelectDir,
     'FiveM folder', 'Select the folder that holds the FiveM files.');
@@ -79,7 +81,10 @@ begin
   FiveMEdit.Left := 0;
   FiveMEdit.Top := FiveMLabel.Top + FiveMLabel.Height + 8;
   FiveMEdit.Width := FiveMPage.Surface.Width - 100;
-  FiveMEdit.Text := ExpandConstant('{localappdata}\FiveM');
+  if RegQueryStringValue(HKCU, 'Software\VWLauncher', 'FiveMRoot', RegValue) and (Trim(RegValue) <> '') then
+    FiveMEdit.Text := RegValue
+  else
+    FiveMEdit.Text := ExpandConstant('{localappdata}\FiveM');
 
   FiveMBrowseBtn := TButton.Create(WizardForm);
   FiveMBrowseBtn.Parent := FiveMPage.Surface;
