@@ -31,8 +31,8 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const version = option("--version", nextPatch(pkg.version));
 const includeDigest = !hasFlag("--no-digest");
 const assetName = hasFlag("--bad-name")
-  ? `VW Launcher_${version}_x64.msi`
-  : `VW Launcher_${version}_x64-setup.exe`;
+  ? `VW.Launcher_${version}_x64.msi`
+  : `VW.Launcher_${version}_x64-setup.exe`;
 const payload = Buffer.from(`VW Launcher mock installer ${version}\n`);
 const sha256 = crypto.createHash("sha256").update(payload).digest("hex");
 const base = `http://127.0.0.1:${port}`;
