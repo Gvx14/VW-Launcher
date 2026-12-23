@@ -1,15 +1,20 @@
 import { useState } from "react";
 import { Check, Moon, Sun } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, type InstallView } from "@/api";
 import { describeError } from "@/lib/error-text";
-import { cn } from "@/lib/utils";
 import mark from "@/assets/logo-mark.png";
 import type { Copy, Language } from "@/i18n";
 
 type Theme = "light" | "dark";
+
+const segmentedClass = "mt-2 grid w-full grid-cols-2 gap-0 rounded-lg bg-foreground/[0.045] p-1";
+const segmentClass =
+  "h-9 w-full gap-2 px-2 text-[12px] font-semibold text-foreground/70 hover:bg-transparent hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:text-primary-foreground";
 
 interface SetupError {
   title: string;
@@ -110,8 +115,18 @@ export function SetupPage({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
-      <section className="w-full max-w-[580px] rounded-xl bg-card p-6">
+    <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-6 py-4">
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <AnimatedGridPattern
+          numSquares={36}
+          maxOpacity={0.22}
+          duration={3}
+          repeatDelay={0.6}
+          className="stroke-foreground/[0.09] text-foreground/20 [mask-image:radial-gradient(ellipse_75%_70%_at_50%_50%,#000_25%,transparent_88%)]"
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_42%,color-mix(in_srgb,var(--background)_58%,transparent)_76%,color-mix(in_srgb,var(--background)_90%,transparent)_100%)]" />
+      </div>
+      <section className="relative w-full max-w-[580px] rounded-xl bg-card p-6 shadow-[0_22px_55px_-12px_rgba(0,0,0,0.5)] dark:shadow-[0_22px_55px_-12px_rgba(0,0,0,0.95)] dark:ring-1 dark:ring-foreground/15">
         <div className="flex items-center gap-3">
           <img
             src={mark}
@@ -186,50 +201,44 @@ export function SetupPage({
         <div className="mt-5 grid grid-cols-2 gap-4">
           <div>
             <span className="label">{t.setupTheme}</span>
-            <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <ToggleGroup
+              type="single"
+              value={theme}
+              onValueChange={(value) => {
+                if (value === "light" || value === "dark") applyTheme(value);
+              }}
+              aria-label={t.setupTheme}
+              className={segmentedClass}
+            >
               {(["light", "dark"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => applyTheme(value)}
-                  aria-pressed={theme === value}
-                  className={cn(
-                    "flex h-9 items-center justify-center gap-2 rounded-lg text-[12px] font-semibold transition-colors",
-                    theme === value
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-foreground/[0.045] text-foreground/70 hover:text-foreground",
-                  )}
-                >
+                <ToggleGroupItem key={value} value={value} className={segmentClass}>
                   {value === "light" ? (
                     <Sun className="size-3.5" />
                   ) : (
                     <Moon className="size-3.5" />
                   )}
                   {value === "light" ? t.themeLight : t.themeDark}
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           </div>
           <div>
             <span className="label">{t.setupLanguage}</span>
-            <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <ToggleGroup
+              type="single"
+              value={language}
+              onValueChange={(value) => {
+                if (value === "th" || value === "en") onLanguage(value);
+              }}
+              aria-label={t.setupLanguage}
+              className={segmentedClass}
+            >
               {(["th", "en"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => onLanguage(value)}
-                  aria-pressed={language === value}
-                  className={cn(
-                    "flex h-9 items-center justify-center rounded-lg text-[12px] font-semibold transition-colors",
-                    language === value
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-foreground/[0.045] text-foreground/70 hover:text-foreground",
-                  )}
-                >
+                <ToggleGroupItem key={value} value={value} className={segmentClass}>
                   {value === "th" ? "ไทย" : "English"}
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           </div>
         </div>
 

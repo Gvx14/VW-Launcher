@@ -13,6 +13,7 @@ export function WindowBar({
   updateStatusText,
   updateBusy,
   onCheckUpdate,
+  showPreferences = true,
 }: {
   language: Language;
   onToggleLanguage: () => void;
@@ -20,6 +21,8 @@ export function WindowBar({
   updateStatusText: string;
   updateBusy: boolean;
   onCheckUpdate: () => void;
+  /** Hide the theme and language controls while setup is open. */
+  showPreferences?: boolean;
 }) {
   const appWindow = getCurrentWindow();
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -78,23 +81,27 @@ export function WindowBar({
         >
           <RefreshCw className={cn("size-[15px]", updateBusy && "animate-spin")} />
         </button>
-        <AnimatedThemeToggler
-          aria-label={t.themeToggle}
-          title={t.themeToggle}
-          className="flex size-7 items-center justify-center text-foreground/45 transition-colors hover:text-foreground [&_svg]:size-[15px]"
-        />
-        <span aria-hidden className="h-4 w-px bg-border" />
-        <button
-          type="button"
-          onClick={onToggleLanguage}
-          aria-label={language === "th" ? t.switchToEnglish : t.switchToThai}
-          className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase"
-        >
-          <span className={language === "th" ? "text-foreground" : "text-foreground/65"}>TH</span>
-          <span aria-hidden className="h-2.5 w-px bg-border" />
-          <span className={language === "en" ? "text-foreground" : "text-foreground/65"}>EN</span>
-        </button>
-        <span aria-hidden className="h-4 w-px bg-border" />
+        {showPreferences ? (
+          <>
+            <AnimatedThemeToggler
+              aria-label={t.themeToggle}
+              title={t.themeToggle}
+              className="flex size-7 items-center justify-center text-foreground/45 transition-colors hover:text-foreground [&_svg]:size-[15px]"
+            />
+            <span aria-hidden className="h-4 w-px bg-border" />
+            <button
+              type="button"
+              onClick={onToggleLanguage}
+              aria-label={language === "th" ? t.switchToEnglish : t.switchToThai}
+              className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase"
+            >
+              <span className={language === "th" ? "text-foreground" : "text-foreground/65"}>TH</span>
+              <span aria-hidden className="h-2.5 w-px bg-border" />
+              <span className={language === "en" ? "text-foreground" : "text-foreground/65"}>EN</span>
+            </button>
+            <span aria-hidden className="h-4 w-px bg-border" />
+          </>
+        ) : null}
         <div className="flex items-center">
           <button
             type="button"

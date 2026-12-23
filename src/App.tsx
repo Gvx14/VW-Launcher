@@ -384,6 +384,7 @@ export default function App() {
         <WindowBar
           language={language}
           onToggleLanguage={() => void toggleLanguage()}
+          showPreferences={boot !== "setup"}
           t={t}
           updateStatusText={boot === "app" ? updateStatusText : ""}
           updateBusy={
