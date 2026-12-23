@@ -71,6 +71,10 @@
   --color-band: var(--band);
   --color-band-foreground: var(--band-foreground);
 
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-success: #4ade80;
+
   --radius-sm: 1px;
   --radius-md: 2px;
   --radius-lg: 2px;
@@ -81,78 +85,88 @@
   /* Square corners everywhere: this surface is an instrument, not a card deck. */
   --radius: 0.125rem;
 
-  --background: #ffffff;
-  --foreground: #0b090c;
+  /* Brand palette: five fixed steps, darkest to lightest. */
+  --ink: #0d0d0f;
+  --ink-2: #101013;
+  --ink-3: #121316;
+  --paper: #f0f0e9;
+  --ice: #88ccf1;
 
-  --card: #f4f1f6;
-  --card-foreground: #0b090c;
+  /* Light theme: paper surface, ink type, ice accent. */
+  --background: var(--paper);
+  --foreground: var(--ink);
 
-  --popover: #ffffff;
-  --popover-foreground: #0b090c;
+  --card: color-mix(in srgb, var(--paper) 93%, var(--ink));
+  --card-foreground: var(--ink);
 
-  --primary: #88ccf1;
-  --primary-foreground: #071219;
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
 
-  --secondary: #efecf2;
-  --secondary-foreground: #0b090c;
+  --primary: var(--ice);
+  --primary-foreground: var(--ink);
 
-  --muted: #f4f2f6;
-  --muted-foreground: #6f6875;
+  --secondary: color-mix(in srgb, var(--paper) 90%, var(--ink));
+  --secondary-foreground: var(--ink);
 
-  --accent: #e9e5ee;
-  --accent-foreground: #0b090c;
+  --muted: color-mix(in srgb, var(--paper) 92%, var(--ink));
+  --muted-foreground: color-mix(in srgb, var(--ink) 60%, var(--paper));
 
-  --destructive: #b42318;
+  --accent: color-mix(in srgb, var(--paper) 88%, var(--ink));
+  --accent-foreground: var(--ink);
 
-  --signal: #7a5a1f;
-  --signal-foreground: #ffffff;
+  /* Error and warning hues are softened toward the paper and ink steps. */
+  --destructive: #a63a2e;
+
+  --signal: #7a6330;
+  --signal-foreground: var(--paper);
 
   /* No hairlines in either theme: regions are cards, separated by tone. */
   --border: transparent;
-  --input: #d8d3de;
-  --ring: #0b090c;
+  --input: color-mix(in srgb, var(--ink) 18%, var(--paper));
+  --ring: var(--ink);
 
   /* Inverted brand band on the home page. */
-  --band: var(--foreground);
-  --band-foreground: var(--background);
+  --band: var(--ink);
+  --band-foreground: var(--paper);
 
   color-scheme: light;
 }
 
 .dark {
-  --background: #000000;
-  --foreground: #ffffff;
+  /* Dark theme: three near-black steps, paper type, ice accent. */
+  --background: var(--ink);
+  --foreground: var(--paper);
 
-  --card: #1b1821;
-  --card-foreground: #ffffff;
+  --card: var(--ink-2);
+  --card-foreground: var(--paper);
 
-  --popover: #1a161e;
-  --popover-foreground: #ffffff;
+  --popover: var(--ink-3);
+  --popover-foreground: var(--paper);
 
-  --primary: #88ccf1;
-  --primary-foreground: #071219;
+  --primary: var(--ice);
+  --primary-foreground: var(--ink);
 
-  --secondary: #1e1a22;
-  --secondary-foreground: #ffffff;
+  --secondary: var(--ink-3);
+  --secondary-foreground: var(--paper);
 
-  --muted: #0e0c10;
-  --muted-foreground: #a49dad;
+  --muted: var(--ink-3);
+  --muted-foreground: color-mix(in srgb, var(--paper) 60%, var(--ink-2));
 
-  --accent: #221d28;
-  --accent-foreground: #ffffff;
+  --accent: var(--ink-3);
+  --accent-foreground: var(--paper);
 
-  --destructive: #ff7a70;
+  --destructive: #f59c92;
 
-  --signal: #e2b56b;
-  --signal-foreground: #16110a;
+  --signal: #e3c98f;
+  --signal-foreground: var(--ink);
 
   --border: transparent;
-  --input: #332d3a;
-  --ring: #ffffff;
+  --input: color-mix(in srgb, var(--paper) 16%, var(--ink));
+  --ring: var(--paper);
 
-  /* Dark band: inverted again, a white block with black type. */
-  --band: #ffffff;
-  --band-foreground: #000000;
+  /* Dark band: inverted again, a paper block with ink type. */
+  --band: var(--paper);
+  --band-foreground: var(--ink);
 
   color-scheme: dark;
 }
@@ -202,27 +216,27 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #cfc9d6;
+    background: color-mix(in srgb, var(--foreground) 24%, transparent);
     border: 3px solid transparent;
     border-radius: 0;
     background-clip: content-box;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #b3abbd;
+    background: color-mix(in srgb, var(--foreground) 36%, transparent);
     border: 3px solid transparent;
     background-clip: content-box;
   }
 
   .dark ::-webkit-scrollbar-thumb {
-    background: #3a3440;
+    background: color-mix(in srgb, var(--foreground) 18%, transparent);
     border: 3px solid transparent;
     border-radius: 0;
     background-clip: content-box;
   }
 
   .dark ::-webkit-scrollbar-thumb:hover {
-    background: #4d4655;
+    background: color-mix(in srgb, var(--foreground) 30%, transparent);
     border: 3px solid transparent;
     background-clip: content-box;
   }

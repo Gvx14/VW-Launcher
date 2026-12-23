@@ -3,11 +3,14 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import { cn } from "@/lib/utils";
 
 /** Four slices of the day. The launcher already samples players every 15 minutes. */
+const ice = (percent: number) =>
+  `color-mix(in srgb, var(--primary) ${percent}%, var(--card))`;
+
 const BANDS = [
-  { key: "night", from: 0, to: 6, color: "#3d6f8a" },
-  { key: "morning", from: 6, to: 12, color: "#88ccf1" },
-  { key: "afternoon", from: 12, to: 18, color: "#5fa8cf" },
-  { key: "evening", from: 18, to: 24, color: "#e2b56b" },
+  { key: "night", from: 0, to: 6, color: ice(34) },
+  { key: "morning", from: 6, to: 12, color: ice(100) },
+  { key: "afternoon", from: 12, to: 18, color: ice(74) },
+  { key: "evening", from: 18, to: 24, color: ice(54) },
 ] as const;
 
 type BandKey = (typeof BANDS)[number]["key"];

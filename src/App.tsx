@@ -6,7 +6,6 @@ import { AppIntro } from "@/components/app-intro";
 import { PageDock, type Page } from "@/components/page-dock";
 import { WindowBar } from "@/components/window-bar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Home } from "@/pages/home";
 import { SetupPage } from "@/pages/setup";
 import { SystemPage } from "@/pages/system";
@@ -390,8 +389,11 @@ export default function App() {
           updateBusy={
             boot === "app" && (update.status === "checking" || update.status === "downloading")
           }
-          onCheckUpdate={() => {
-            if (boot === "app") void checkUpdate();
+          updateAvailable={boot === "app" && update.status === "available"}
+          onUpdateClick={() => {
+            if (boot !== "app") return;
+            if (update.status === "available") void installUpdate(update.info);
+            else void checkUpdate();
           }}
         />
 
@@ -406,26 +408,15 @@ export default function App() {
           />
         ) : null}
 
-        {boot === "app" && (update.status === "available" || update.status === "error") ? (
+        {boot === "app" && update.status === "error" ? (
           <div className="shrink-0 px-2 pt-2">
             <Alert className="items-center">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <AlertTitle>
-                  {update.status === "error"
-                    ? t.updateFailed
-                    : t.updateAvailable.replace("{version}", update.info.latest)}
-                </AlertTitle>
-                {update.status === "error" ? (
-                  <AlertDescription className="truncate" title={updateErrorDetail}>
-                    {updateErrorDetail}
-                  </AlertDescription>
-                ) : null}
+                <AlertTitle>{t.updateFailed}</AlertTitle>
+                <AlertDescription className="truncate" title={updateErrorDetail}>
+                  {updateErrorDetail}
+                </AlertDescription>
               </div>
-              {update.status === "available" ? (
-                <Button className="rounded-[10px]" onClick={() => void installUpdate(update.info)}>
-                  {t.updateNow}
-                </Button>
-              ) : null}
             </Alert>
           </div>
         ) : null}
@@ -558,12 +549,7 @@ export default function App() {
               transition={{ duration: 0.55, ease: "easeOut" }}
               className="absolute inset-0 z-[100]"
             >
-              <AppIntro
-                t={t}
-                update={update}
-                onInstall={(info) => void installUpdate(info)}
-                onDone={() => setBoot("app")}
-              />
+              <AppIntro t={t} update={update} onDone={() => setBoot("app")} />
             </motion.div>
           ) : null}
         </AnimatePresence>

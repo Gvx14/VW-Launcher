@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Maximize2, Minus, Minimize2, RefreshCw, X } from "lucide-react";
+import { Download, Maximize2, Minus, Minimize2, X } from "lucide-react";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { cn } from "@/lib/utils";
 import mark from "@/assets/logo-mark.png";
@@ -12,7 +12,8 @@ export function WindowBar({
   t,
   updateStatusText,
   updateBusy,
-  onCheckUpdate,
+  updateAvailable,
+  onUpdateClick,
   showPreferences = true,
 }: {
   language: Language;
@@ -20,7 +21,9 @@ export function WindowBar({
   t: Copy;
   updateStatusText: string;
   updateBusy: boolean;
-  onCheckUpdate: () => void;
+  /** A new version is ready: the update icon turns green. */
+  updateAvailable: boolean;
+  onUpdateClick: () => void;
   /** Hide the theme and language controls while setup is open. */
   showPreferences?: boolean;
 }) {
@@ -50,6 +53,8 @@ export function WindowBar({
     }
   };
 
+  const updateLabel = updateAvailable ? t.updateNow : updateStatusText || t.updateCheck;
+
   return (
     <header
       data-tauri-drag-region
@@ -73,13 +78,16 @@ export function WindowBar({
         ) : null}
         <button
           type="button"
-          onClick={onCheckUpdate}
+          onClick={onUpdateClick}
           disabled={updateBusy}
-          aria-label={updateStatusText || t.updateCheck}
-          title={updateStatusText || t.updateCheck}
-          className="flex size-7 items-center justify-center text-foreground/45 transition-colors hover:text-foreground disabled:opacity-50"
+          aria-label={updateLabel}
+          title={updateLabel}
+          className={cn(
+            "flex size-7 items-center justify-center transition-colors disabled:opacity-50",
+            updateAvailable ? "text-success" : "text-foreground/45 hover:text-foreground",
+          )}
         >
-          <RefreshCw className={cn("size-[15px]", updateBusy && "animate-spin")} />
+          <Download className={cn("size-[15px]", updateBusy && "animate-spin")} />
         </button>
         {showPreferences ? (
           <>

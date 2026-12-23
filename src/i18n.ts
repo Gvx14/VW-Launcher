@@ -169,7 +169,6 @@ export interface Copy {
   themeDark: string;
   setupStart: string;
   setupSaving: string;
-  continueToApp: string;
   rules: Record<string, string>;
 }
 
@@ -345,7 +344,6 @@ export const dictionaries: Record<Language, Copy> = {
     themeDark: "มืด",
     setupStart: "เริ่มใช้งาน",
     setupSaving: "กำลังบันทึก...",
-    continueToApp: "เข้าแอปต่อ",
     checkedOn: "ตรวจล่าสุด",
     neverChecked: "ยังไม่เคยตรวจในเซสชันนี้",
     filesCheckedHint: "ตรวจหาไฟล์หายและไฟล์ที่ไม่ตรงกับรายการอ้างอิง",
@@ -530,7 +528,6 @@ export const dictionaries: Record<Language, Copy> = {
     themeDark: "Dark",
     setupStart: "Start",
     setupSaving: "Saving...",
-    continueToApp: "Continue to app",
     checkedOn: "Last check",
     neverChecked: "Not checked in this session yet",
     filesCheckedHint: "Find missing files and files that differ from the reference list.",

@@ -144,7 +144,7 @@ export function Home({
       <ScrollProgress container={scrollRef} className="relative top-auto z-30 shrink-0" />
       <div ref={scrollRef} className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
       {/* Hero. The page backdrop lives in App and runs to the window's bottom edge. */}
-      <section className="relative shrink-0 px-7 pt-1 pb-1 text-white">
+      <section className="relative shrink-0 px-7 pt-1 pb-1 text-paper">
         <div className="flex items-end justify-between gap-8">
           <div className="flex min-w-0 flex-1 flex-col justify-end">
             <div className="flex min-w-0 items-end gap-6">
@@ -161,14 +161,14 @@ export function Home({
                 <h1 className="sr-only">VINEWOOD</h1>
                 <ThaiText
                   as="p"
-                  className="flex items-center gap-2 text-[10.5px] tracking-[0.16em] text-white/50 uppercase"
+                  className="flex items-center gap-2 text-[10.5px] tracking-[0.16em] text-paper/50 uppercase"
                   title={t.joinCodeHint}
                 >
                   <span aria-hidden className="h-px w-5 bg-primary/70" />
                   {t.joinCode}
                 </ThaiText>
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="min-w-0 truncate pb-0.5 font-display text-[21px] leading-[1.25] font-semibold tracking-[0.03em] text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)] select-text">
+                  <span className="min-w-0 truncate pb-0.5 font-display text-[21px] leading-[1.25] font-semibold tracking-[0.03em] text-paper drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)] select-text">
                     {joinCode}
                   </span>
                   {joinCode !== "—" ? (
@@ -176,7 +176,7 @@ export function Home({
                       value={joinCode}
                       label={t.copyJoinCode}
                       done={t.copied}
-                      className="size-5 shrink-0 text-white/45 hover:text-primary"
+                      className="size-5 shrink-0 text-paper/45 hover:text-primary"
                     />
                   ) : null}
                 </div>
@@ -197,17 +197,17 @@ export function Home({
                   className={cn(
                     "size-1.5 shrink-0",
                     checkFailed
-                      ? "bg-[#ff9c94]"
+                      ? "bg-destructive"
                       : online
                         ? "bg-primary"
-                        : "bg-white/45",
+                        : "bg-paper/45",
                   )}
                 />
-                <ThaiText className="font-semibold tracking-[0.12em] whitespace-nowrap text-white uppercase">
+                <ThaiText className="font-semibold tracking-[0.12em] whitespace-nowrap text-paper uppercase">
                   {stateLabel}
                 </ThaiText>
                 {joined ? (
-                  <span className="truncate text-[10.5px] text-white/70">
+                  <span className="truncate text-[10.5px] text-paper/70">
                     {t.joinedHint}
                   </span>
                 ) : null}
@@ -219,13 +219,13 @@ export function Home({
                   disabled={refreshing}
                   aria-label={t.refreshStatus}
                   title={t.refreshStatus}
-                  className="flex size-3.5 items-center justify-center text-white/35 transition-colors hover:text-white disabled:opacity-40"
+                  className="flex size-3.5 items-center justify-center text-paper/35 transition-colors hover:text-paper disabled:opacity-40"
                 >
                   <RefreshCw
                     className={cn("size-3", refreshing && "animate-spin")}
                   />
                 </button>
-                <span className="tabular whitespace-nowrap text-white/55">
+                <span className="tabular whitespace-nowrap text-paper/55">
                   {checkedLabel}
                 </span>
               </p>
@@ -238,7 +238,7 @@ export function Home({
               className={cn(
                 "h-[88px] w-full rounded-[10px] font-display text-[46px] leading-none font-extrabold uppercase shadow-[0_14px_34px_-14px_rgba(0,0,0,0.8)] [&_svg]:size-[32px] [&_svg]:translate-y-[2.5px] [&_svg]:stroke-[2.25]",
                 (!online || updateBlocked) &&
-                  "disabled:border-white/25 disabled:bg-white/10 disabled:text-[#ff9c94]",
+                  "disabled:border-paper/25 disabled:bg-paper/10 disabled:text-destructive",
               )}
             >
               <span className="flex flex-col items-center justify-center gap-[12px]">
@@ -274,19 +274,19 @@ export function Home({
                   className={cn(
                     "size-1 shrink-0",
                     !report
-                      ? "bg-white/30"
+                      ? "bg-paper/30"
                       : problems === 0
                         ? "bg-primary"
                         : "bg-signal",
                   )}
                 />
-                <span className="label shrink-0 text-white/75 group-hover:text-white">
+                <span className="label shrink-0 text-paper/75 group-hover:text-paper">
                   {t.files}
                 </span>
-                <span className="truncate text-white/55 group-hover:text-white/85">
+                <span className="truncate text-paper/55 group-hover:text-paper/85">
                   {checking ? t.checking : filesLabel}
                 </span>
-                <ArrowUpRight className="size-2.5 shrink-0 text-white/40 group-hover:text-primary" />
+                <ArrowUpRight className="size-2.5 shrink-0 text-paper/40 group-hover:text-primary" />
               </button>
 
               <button
@@ -298,17 +298,17 @@ export function Home({
                 <span
                   className={cn(
                     "size-1 shrink-0",
-                    findings.length === 0 ? "bg-white/30" : "bg-signal",
+                    findings.length === 0 ? "bg-paper/30" : "bg-signal",
                   )}
                 />
-                <span className="label shrink-0 text-white/75 group-hover:text-white">
+                <span className="label shrink-0 text-paper/75 group-hover:text-paper">
                   {t.diagnosis}
                 </span>
-                <span className="truncate text-white/55 group-hover:text-white/85">
+                <span className="truncate text-paper/55 group-hover:text-paper/85">
                   {findingsLabel}
                 </span>
                 {findings.length > 0 ? (
-                  <ArrowUpRight className="size-2.5 shrink-0 text-white/40 group-hover:text-primary" />
+                  <ArrowUpRight className="size-2.5 shrink-0 text-paper/40 group-hover:text-primary" />
                 ) : null}
               </button>
             </div>
