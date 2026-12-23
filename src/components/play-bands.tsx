@@ -2,15 +2,16 @@ import { useMemo, useState, type MouseEvent } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import { cn } from "@/lib/utils";
 
-/** Four slices of the day. The launcher already samples players every 15 minutes. */
-const ice = (percent: number) =>
-  `color-mix(in srgb, var(--primary) ${percent}%, var(--card))`;
-
+/**
+ * Four slices of the day, each a fixed contrasting hue so the chart reads in both themes:
+ * night blue, morning yellow, afternoon deep sky, evening orange.
+ * The launcher already samples players every 15 minutes.
+ */
 const BANDS = [
-  { key: "night", from: 0, to: 6, color: ice(34) },
-  { key: "morning", from: 6, to: 12, color: ice(100) },
-  { key: "afternoon", from: 12, to: 18, color: ice(74) },
-  { key: "evening", from: 18, to: 24, color: ice(54) },
+  { key: "night", from: 0, to: 6, color: "#4c6fff" },
+  { key: "morning", from: 6, to: 12, color: "#eab93a" },
+  { key: "afternoon", from: 12, to: 18, color: "#159fc4" },
+  { key: "evening", from: 18, to: 24, color: "#f08a3c" },
 ] as const;
 
 type BandKey = (typeof BANDS)[number]["key"];

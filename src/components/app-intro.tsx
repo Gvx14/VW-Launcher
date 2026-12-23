@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { DiaTextReveal } from "@/components/ui/dia-text-reveal";
 import type { UpdateState } from "@/api";
 import type { Copy } from "@/i18n";
@@ -46,7 +46,7 @@ export function AppIntro({
       />
       {waiting ? (
         <p className="flex items-center gap-2 text-[11px] tracking-[0.14em] text-foreground/55 uppercase">
-          <Download className="size-3 animate-spin" />
+          <RefreshCw className="size-3 animate-spin" />
           {t.updateChecking}
         </p>
       ) : null}

@@ -236,9 +236,12 @@ export function Home({
               disabled={joining || !online || updateBlocked}
               aria-describedby={!online || updateBlocked ? "server-offline-hint" : undefined}
               className={cn(
-                "h-[88px] w-full rounded-[10px] font-display text-[46px] leading-none font-extrabold uppercase shadow-[0_14px_34px_-14px_rgba(0,0,0,0.8)] [&_svg]:size-[32px] [&_svg]:translate-y-[2.5px] [&_svg]:stroke-[2.25]",
+                "h-[88px] w-full rounded-[10px] font-display leading-none font-extrabold uppercase shadow-[0_14px_34px_-14px_rgba(0,0,0,0.8)] [&_svg]:stroke-[2.25]",
+                joining
+                  ? "text-[30px] [&_svg]:size-[24px] [&_svg]:translate-y-[1.5px]"
+                  : "text-[46px] [&_svg]:size-[32px] [&_svg]:translate-y-[2.5px]",
                 (!online || updateBlocked) &&
-                  "disabled:border-paper/25 disabled:bg-paper/10 disabled:text-destructive",
+                  "disabled:border-paper/25 disabled:bg-paper/10 disabled:text-danger",
               )}
             >
               <span className="flex flex-col items-center justify-center gap-[12px]">

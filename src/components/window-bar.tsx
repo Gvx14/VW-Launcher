@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Download, Maximize2, Minus, Minimize2, X } from "lucide-react";
+import { Download, Maximize2, Minus, Minimize2, RefreshCw, X } from "lucide-react";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { cn } from "@/lib/utils";
 import mark from "@/assets/logo-mark.png";
@@ -87,7 +87,11 @@ export function WindowBar({
             updateAvailable ? "text-success" : "text-foreground/45 hover:text-foreground",
           )}
         >
-          <Download className={cn("size-[15px]", updateBusy && "animate-spin")} />
+          {updateBusy ? (
+            <RefreshCw className="size-[15px] animate-spin" />
+          ) : (
+            <Download className="size-[15px]" />
+          )}
         </button>
         {showPreferences ? (
           <>

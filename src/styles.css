@@ -73,7 +73,9 @@
 
   --color-ink: var(--ink);
   --color-paper: var(--paper);
+  /* Fixed status colours for the dark surfaces: update ready, offline on the hero. */
   --color-success: #4ade80;
+  --color-danger: #f87171;
 
   --radius-sm: 1px;
   --radius-md: 2px;
