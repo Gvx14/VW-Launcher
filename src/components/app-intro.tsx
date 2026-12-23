@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import type { UpdateInfo, UpdateState } from "@/api";
 import type { Copy } from "@/i18n";
 
-const TEXT_DURATION = 1.4;
+const TEXT_DURATION = 2.4;
 const TEXT_HOLD_MS = 350;
+const UPDATE_CARD =
+  "w-full max-w-[480px] rounded-[14px] border border-border bg-card p-7 shadow-2xl";
 
 /** Opening screen: reveals VINEWOOD, then either enters the app or continues into the update. */
 export function AppIntro({
@@ -88,19 +90,19 @@ export function AppIntro({
             className="flex w-full justify-center"
           >
             {installFailed && update.status === "error" ? (
-              <div className="w-full max-w-[360px] rounded-xl border border-border bg-card p-5 shadow-2xl">
-                <p className="text-[13px] font-semibold tracking-[0.04em] uppercase">
+              <div className={UPDATE_CARD}>
+                <p className="text-[15px] font-semibold tracking-[0.04em] uppercase">
                   {t.updateFailed}
                 </p>
-                <p className="mt-2 text-[12px] leading-snug break-words text-foreground/65">
+                <p className="mt-2 text-[13px] leading-snug break-words text-foreground/65">
                   {update.error.replace(/^update failed:\s*/i, "")}
                 </p>
-                <div className="mt-4 flex justify-end gap-2">
-                  <Button variant="outline" size="sm" onClick={onDone}>
+                <div className="mt-5 flex justify-end gap-2">
+                  <Button variant="outline" className="rounded-[10px]" onClick={onDone}>
                     {t.continueToApp}
                   </Button>
                   <Button
-                    size="sm"
+                    className="rounded-[10px]"
                     onClick={() => {
                       if (infoRef.current) startInstall(infoRef.current);
                     }}
@@ -111,18 +113,18 @@ export function AppIntro({
                 </div>
               </div>
             ) : (
-              <div className="w-full max-w-[360px] rounded-xl border border-border bg-card p-5 shadow-2xl">
+              <div className={UPDATE_CARD}>
                 {update.status === "available" ? (
                   <>
-                    <p className="flex items-center gap-2 text-[13px] font-semibold tracking-[0.04em] uppercase">
-                      <span aria-hidden className="size-1.5 bg-primary" />
+                    <p className="flex items-center gap-2 text-[15px] font-semibold tracking-[0.04em] uppercase">
+                      <span aria-hidden className="size-2 bg-primary" />
                       {t.updateAvailable.replace("{version}", update.info.latest)}
                     </p>
-                    <p className="mt-2 text-[12px] leading-snug text-foreground/65">
+                    <p className="mt-2 text-[13px] leading-snug text-foreground/65">
                       {t.updateRestartHint}
                     </p>
-                    <div className="mt-4 flex justify-end">
-                      <Button size="sm" onClick={() => startInstall(update.info)}>
+                    <div className="mt-5 flex justify-end">
+                      <Button className="rounded-[10px]" onClick={() => startInstall(update.info)}>
                         <RefreshCw />
                         {t.updateNow}
                       </Button>
@@ -131,8 +133,8 @@ export function AppIntro({
                 ) : (
                   <>
                     <div className="flex items-center gap-2">
-                      <span aria-hidden className="size-1.5 animate-pulse bg-primary" />
-                      <p className="text-[13px] font-semibold tracking-[0.04em] uppercase">
+                      <span aria-hidden className="size-2 animate-pulse bg-primary" />
+                      <p className="text-[15px] font-semibold tracking-[0.04em] uppercase">
                         {stageLabel}
                       </p>
                     </div>
@@ -145,7 +147,7 @@ export function AppIntro({
                           ? percent
                           : undefined
                       }
-                      className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-foreground/10"
+                      className="mt-4 h-2 w-full overflow-hidden rounded-full bg-foreground/10"
                     >
                       {update.status !== "downloading" || update.stage !== "downloading" ? (
                         <div className="h-full w-full animate-pulse bg-primary" />
@@ -156,7 +158,7 @@ export function AppIntro({
                         />
                       )}
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-3 text-[11px] text-foreground/60">
+                    <div className="mt-3 flex items-center justify-between gap-3 text-[12.5px] text-foreground/60">
                       <span>{t.updateRestartHint}</span>
                       {update.status === "downloading" &&
                       update.stage === "downloading" &&
@@ -183,7 +185,7 @@ export function AppIntro({
               startOnView={false}
               duration={TEXT_DURATION}
               textColor="var(--foreground)"
-              colors={["var(--primary)", "var(--foreground)", "var(--primary)"]}
+              colors={["var(--primary)", "#f1c99a", "#f1ad88", "#f19088", "#e6b45f"]}
               className="font-display text-[clamp(64px,15vw,180px)] leading-none font-extrabold tracking-[0.06em] uppercase"
             />
             {waiting ? (

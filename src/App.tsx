@@ -422,7 +422,7 @@ export default function App() {
                 ) : null}
               </div>
               {update.status === "available" ? (
-                <Button size="sm" onClick={() => void installUpdate(update.info)}>
+                <Button className="rounded-[10px]" onClick={() => void installUpdate(update.info)}>
                   {t.updateNow}
                 </Button>
               ) : null}
@@ -432,10 +432,10 @@ export default function App() {
 
         {boot === "app" && update.status === "downloading" ? (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-6 backdrop-blur-sm">
-            <div className="w-full max-w-[340px] rounded-xl border border-border bg-card p-5 shadow-2xl">
+            <div className="w-full max-w-[480px] rounded-[14px] border border-border bg-card p-7 shadow-2xl">
               <div className="flex items-center gap-2">
-                <span aria-hidden className="size-1.5 animate-pulse bg-primary" />
-                <p className="text-[13px] font-semibold tracking-[0.04em] uppercase">
+                <span aria-hidden className="size-2 animate-pulse bg-primary" />
+                <p className="text-[15px] font-semibold tracking-[0.04em] uppercase">
                   {update.stage === "installing"
                     ? t.updateInstalling
                     : update.stage === "verifying"
@@ -448,7 +448,7 @@ export default function App() {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={update.stage === "downloading" ? updatePercent : undefined}
-                className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-foreground/10"
+                className="mt-4 h-2 w-full overflow-hidden rounded-full bg-foreground/10"
               >
                 {update.stage !== "downloading" ? (
                   <div className="h-full w-full animate-pulse bg-primary" />
@@ -459,7 +459,7 @@ export default function App() {
                   />
                 )}
               </div>
-              <div className="mt-3 flex items-center justify-between gap-3 text-[11px] text-foreground/60">
+              <div className="mt-3 flex items-center justify-between gap-3 text-[12.5px] text-foreground/60">
                 <span>{t.updateRestartHint}</span>
                 {update.stage === "downloading" && update.total > 0 ? (
                   <span className="tabular shrink-0">{updatePercent}%</span>

@@ -12,9 +12,9 @@ import type { Copy, Language } from "@/i18n";
 
 type Theme = "light" | "dark";
 
-const segmentedClass = "mt-2 grid w-full grid-cols-2 gap-0 rounded-lg bg-foreground/[0.045] p-1";
+const segmentedClass = "mt-2 grid w-full grid-cols-2 rounded-[10px] bg-foreground/[0.045] p-1";
 const segmentClass =
-  "h-9 w-full gap-2 px-2 text-[12px] font-semibold text-foreground/70 hover:bg-transparent hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:text-primary-foreground";
+  "h-9 w-full gap-2 rounded-[8px] px-2 text-[12px] font-semibold text-foreground/70 hover:bg-transparent hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:text-primary-foreground";
 
 interface SetupError {
   title: string;
@@ -126,7 +126,7 @@ export function SetupPage({
         />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_42%,color-mix(in_srgb,var(--background)_58%,transparent)_76%,color-mix(in_srgb,var(--background)_90%,transparent)_100%)]" />
       </div>
-      <section className="relative w-full max-w-[580px] rounded-xl bg-card p-6 shadow-[0_22px_55px_-12px_rgba(0,0,0,0.5)] dark:shadow-[0_22px_55px_-12px_rgba(0,0,0,0.95)] dark:ring-1 dark:ring-foreground/15">
+      <section className="relative w-full max-w-[580px] rounded-[14px] bg-card p-6 shadow-[0_22px_55px_-12px_rgba(0,0,0,0.5)] dark:shadow-[0_22px_55px_-12px_rgba(0,0,0,0.95)] dark:ring-1 dark:ring-foreground/15">
         <div className="flex items-center gap-3">
           <img
             src={mark}
@@ -203,6 +203,7 @@ export function SetupPage({
             <span className="label">{t.setupTheme}</span>
             <ToggleGroup
               type="single"
+              spacing={1}
               value={theme}
               onValueChange={(value) => {
                 if (value === "light" || value === "dark") applyTheme(value);
@@ -226,6 +227,7 @@ export function SetupPage({
             <span className="label">{t.setupLanguage}</span>
             <ToggleGroup
               type="single"
+              spacing={1}
               value={language}
               onValueChange={(value) => {
                 if (value === "th" || value === "en") onLanguage(value);
@@ -252,14 +254,14 @@ export function SetupPage({
                 </AlertDescription>
               ) : null}
             </div>
-            <Button variant="outline" size="sm" onClick={error.retry}>
+            <Button variant="outline" size="sm" className="rounded-[10px]" onClick={error.retry}>
               {t.retry}
             </Button>
           </Alert>
         ) : null}
 
         <div className="mt-5 flex items-center justify-end gap-2 border-t border-border pt-4">
-          <Button onClick={() => void finish()} disabled={saving}>
+          <Button className="rounded-[10px]" onClick={() => void finish()} disabled={saving}>
             <Check />
             {saving ? t.setupSaving : t.setupStart}
           </Button>
