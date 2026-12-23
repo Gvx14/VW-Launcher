@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, LogIn, RefreshCw } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import vinewoodWhite from "@/assets/vinewood-white.png";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ThaiText } from "@/components/ui/thai-text";
-import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
+import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { Heatmap } from "@/components/ui/heatmap";
 import { NumberTicker } from "@/components/ui/number-ticker";
 import { CircularProgress } from "@/components/ui/progress";
@@ -14,7 +15,10 @@ import { ScrollProgress } from "@/components/ui/scroll-progress";
 import { cn } from "@/lib/utils";
 import type { PresenceGrid } from "@/lib/presence";
 import type { CheckReport, Config, Diagnosis, Status } from "@/api";
-import type { Copy, Language } from "@/i18n";
+import { dictionaries, type Copy, type Language } from "@/i18n";
+
+/** The Connect button keeps its English labels and hints in both languages. */
+const buttonCopy = dictionaries.en;
 
 /** Thai weekday short names are long, so the rows use the standard abbreviations. */
 const THAI_DAYS = ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."];
@@ -66,6 +70,7 @@ export function Home({
 }) {
   const [now, setNow] = useState(() => Date.now());
   const scrollRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (!windowActive) return;
@@ -111,12 +116,13 @@ export function Home({
       ? t.online
       : t.offline;
   const hintText = updateBlocked
-    ? t.updateBlockedHint
+    ? buttonCopy.updateBlockedHint
     : online
       ? ""
       : checkFailed
-        ? t.checkFailedHint
-        : t.offlineHint;
+        ? buttonCopy.checkFailedHint
+        : buttonCopy.offlineHint;
+  const playBlocked = !online || updateBlocked;
 
   const dayLabels = useMemo(() => {
     if (language === "th") return THAI_DAYS;
@@ -231,39 +237,98 @@ export function Home({
               </p>
             </div>
 
-            <InteractiveHoverButton
+            <ShimmerButton
+              type="button"
               onClick={onPlay}
-              disabled={joining || !online || updateBlocked}
-              aria-describedby={!online || updateBlocked ? "server-offline-hint" : undefined}
+              disabled={joining || playBlocked}
+              aria-describedby={playBlocked ? "server-offline-hint" : undefined}
+              shimmerColor={playBlocked ? "#f1f2f4" : "#ffffc9"}
+              glowColor={playBlocked ? "#c4c8ce" : "#ff7a1a"}
+              background={
+                playBlocked
+                  ? "linear-gradient(160deg,#a3a7ae,#74777e 55%,#4f5157)"
+                  : "linear-gradient(160deg,#ffba57,#ff6a0a 55%,#ec3700)"
+              }
+              shimmerDuration="1.25s"
+              borderRadius="10px"
+              shimmerSize="2px"
               className={cn(
-                "h-[88px] w-full rounded-[10px] font-display leading-none font-extrabold uppercase shadow-[0_14px_34px_-14px_rgba(0,0,0,0.8)] [&_svg]:stroke-[2.25]",
-                joining
-                  ? "text-[30px] [&_svg]:size-[24px] [&_svg]:translate-y-[1.5px]"
-                  : "text-[46px] [&_svg]:size-[32px] [&_svg]:translate-y-[2.5px]",
-                (!online || updateBlocked) &&
-                  "disabled:border-paper/25 disabled:bg-paper/10 disabled:text-danger",
+                "group isolate h-[88px] w-full max-w-full border-0 p-(--cut) font-display leading-none font-extrabold uppercase text-white disabled:cursor-default",
+                "transition-[scale,translate] duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
+                "motion-safe:enabled:hover:-translate-y-px motion-safe:enabled:active:scale-[.96] motion-reduce:transition-none motion-reduce:active:translate-y-0",
+                playBlocked
+                  ? "shadow-[0_3px_0_#3a3c41,0_4px_4px_#1415184d,0_11px_21px_-8px_#00000080]"
+                  : "shadow-[0_3px_0_#b03006,0_4px_4px_#671a004d,0_11px_21px_-8px_#ff5900cf]",
               )}
             >
-              <span className="flex flex-col items-center justify-center gap-[12px]">
-                <span className="flex items-center gap-3">
-                  <LogIn />
-                  {/* Fixed tracking so Thai and English keep the same letter gap. */}
-                  <span
-                    style={{ letterSpacing: "0.14em", paddingLeft: "0.14em" }}
-                  >
-                    {joining ? t.playing : online ? t.joinLabel : t.offlineLabel}
+              <span
+                className={cn(
+                  "relative isolate z-10 flex size-full flex-col items-center justify-center gap-2 overflow-hidden rounded-[calc(var(--radius)-var(--cut))] px-6",
+                  joining ? "text-[30px]" : "text-[46px]",
+                  playBlocked
+                    ? "bg-[linear-gradient(#8b8f96,#676a71_50%,#51545a_51%,#7a7e85)] text-paper shadow-[inset_0_1px_1px_#dfe1e4,inset_0_-2px_4px_#a9adb4] text-shadow-[0_1px_2px_#2c2e33c9]"
+                    : "bg-[linear-gradient(#ff9031,#ff5205_50%,#db3100_51%,#ff6815)] text-white shadow-[inset_0_1px_1px_#ffea9a,inset_0_-2px_4px_#ffb64b] text-shadow-[0_1px_2px_#962606c9]",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "pointer-events-none absolute inset-x-[5px] inset-y-1.5 rounded-lg [mask-image:linear-gradient(90deg,black,transparent_23%,transparent_77%,black)]",
+                    playBlocked
+                      ? "bg-[repeating-linear-gradient(112deg,#1c1d2040_0_3px,#e6e8ec55_3px_4px,transparent_4px_7px)]"
+                      : "bg-[repeating-linear-gradient(112deg,#83100040_0_3px,#ffde8c55_3px_4px,transparent_4px_7px)]",
+                  )}
+                />
+                <motion.span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -z-10 motion-reduce:hidden"
+                  initial={{ x: "-100%" }}
+                  animate={
+                    reduceMotion || !windowActive ? undefined : { x: "100%" }
+                  }
+                  transition={{
+                    duration: 1.7,
+                    repeat: Infinity,
+                    repeatDelay: 1.8,
+                    ease: "easeInOut",
+                  }}
+                  style={{
+                    background:
+                      "linear-gradient(112deg,transparent 25%,#fff5 45%,transparent 48%,#fff5 52%,transparent 68%)",
+                  }}
+                />
+                <span className="relative z-10 flex flex-col items-center justify-center gap-2">
+                  <span className="flex items-center gap-3">
+                    <LogIn
+                      className={cn(
+                        "shrink-0 stroke-[2.25]",
+                        joining
+                          ? "size-6 translate-y-[1.5px]"
+                          : "size-8 translate-y-[2.5px]",
+                      )}
+                    />
+                    {/* Fixed tracking so Thai and English keep the same letter gap. */}
+                    <span
+                      style={{ letterSpacing: "0.14em", paddingLeft: "0.14em" }}
+                    >
+                      {joining
+                        ? buttonCopy.playing
+                        : online
+                          ? buttonCopy.joinLabel
+                          : buttonCopy.offlineLabel}
+                    </span>
                   </span>
+                  {hintText ? (
+                    <span
+                      id="server-offline-hint"
+                      className="w-full max-w-[440px] whitespace-normal font-sans text-[11px] leading-[1.35] font-normal tracking-normal normal-case opacity-85"
+                    >
+                      {hintText}
+                    </span>
+                  ) : null}
                 </span>
-                {hintText ? (
-                  <span
-                    id="server-offline-hint"
-                    className="w-full max-w-[440px] font-sans text-[11px] leading-[1.35] font-normal tracking-normal normal-case opacity-80"
-                  >
-                    {hintText}
-                  </span>
-                ) : null}
               </span>
-            </InteractiveHoverButton>
+            </ShimmerButton>
 
             {/* Files and cause share one quiet line, flush with the Play button's edges. */}
             <div className="flex min-h-[14px] w-full items-center justify-between gap-4">
