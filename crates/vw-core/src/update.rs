@@ -14,26 +14,26 @@ const USER_AGENT: &str = "VW-Launcher";
 const CHECK_TIMEOUT: Duration = Duration::from_secs(15);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(300);
 
-#[derive(Debug, Clone, Serialize)]
-pub struct UpdateInfo {
-    pub current: String,
-    pub latest: String,
-    pub available: bool,
-    pub notes: String,
-    pub url: String,
-    pub size: u64,
-    pub published_at: Option<String>,
+/// Default GitHub repository (`owner/name`) that hosts launcher releases.
+pub const DEFAULT_REPO: &str = "Gvx14/VW-Launcher";
+
+/// Repo used for updates and manifest downloads: env override, then config, then default.
+pub fn repo_or_default(configured: Option<&str>) -> String {
+    if let Ok(value) = std::env::var("VW_UPDATE_REPO") {
+        let trimmed = value.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    configured
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| DEFAULT_REPO.to_string())
 }
 
-#[derive(Debug, Clone)]
-pub struct Release {
-    pub info: UpdateInfo,
-    asset_name: String,
-    asset_url: String,
-    sha256: String,
-}
-
-pub fn check(repo: &str, current: &str) -> Result<Release> {
+/// Read the latest release JSON from GitHub (or the mock set by `VW_UPDATE_API_BASE`).
+pub(crate) fn fetch_latest(repo: &str) -> Result<Value> {
     let repo = repo.trim().trim_matches('/');
     if repo.is_empty() || !repo.contains('/') {
         return Err(Error::Update("update repo must look like owner/name".into()));
@@ -60,12 +60,34 @@ pub fn check(repo: &str, current: &str) -> Result<Release> {
         return Err(Error::Update(format!("no release found in {repo}")));
     }
 
-    let value: Value = response
+    response
         .error_for_status()
         .map_err(|error| Error::Network(error.to_string()))?
         .json()
-        .map_err(|error| Error::Network(error.to_string()))?;
+        .map_err(|error| Error::Network(error.to_string()))
+}
 
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateInfo {
+    pub current: String,
+    pub latest: String,
+    pub available: bool,
+    pub notes: String,
+    pub url: String,
+    pub size: u64,
+    pub published_at: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Release {
+    pub info: UpdateInfo,
+    asset_name: String,
+    asset_url: String,
+    sha256: String,
+}
+
+pub fn check(repo: &str, current: &str) -> Result<Release> {
+    let value = fetch_latest(repo)?;
     parse_release(&value, current)
 }
 

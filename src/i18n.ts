@@ -50,6 +50,11 @@ export interface Copy {
   changed: string;
   notChecked: string;
   staleManifest: string;
+  manifestRefresh: string;
+  manifestRefreshing: string;
+  manifestUpdated: string;
+  manifestCurrent: string;
+  manifestFailed: string;
   systemTitle: string;
   systemHint: string;
   tabFiles: string;
@@ -109,6 +114,11 @@ export interface Copy {
   errOpenFolder: string;
   errOpenUrl: string;
   joinedHint: string;
+  preflightTitle: string;
+  preflightProblems: string;
+  preflightStale: string;
+  preflightRepair: string;
+  preflightContinue: string;
   checkedOn: string;
   neverChecked: string;
   filesCheckedHint: string;
@@ -131,6 +141,8 @@ export interface Copy {
   errPlay: string;
   errCheck: string;
   errManifest: string;
+  errManifestChecksum: string;
+  errManifestDigest: string;
   errInstallMissing: string;
   errNoLog: string;
   errNetwork: string;
@@ -217,7 +229,7 @@ export const dictionaries: Record<Language, Copy> = {
     fivemPath: "โฟลเดอร์ FiveM",
     edition: "รุ่น FiveM",
     files: "ไฟล์เกม",
-    filesHint: "เทียบไฟล์บนเครื่องกับรายการอ้างอิงที่ฝังมากับ launcher",
+    filesHint: "เทียบไฟล์บนเครื่องกับรายการอ้างอิงของ launcher",
     check: "ตรวจไฟล์",
     checking: "กำลังตรวจ...",
     allGood: "ไฟล์ครบทุกตัว",
@@ -225,6 +237,11 @@ export const dictionaries: Record<Language, Copy> = {
     changed: "ไฟล์ไม่ตรง",
     notChecked: "ยังไม่ได้ตรวจ",
     staleManifest: "Manifest ล้าสมัย: ทำจากเกม build {manifest} แต่เครื่องนี้เป็น build {game}",
+    manifestRefresh: "อัปเดต manifest",
+    manifestRefreshing: "กำลังอัปเดต manifest...",
+    manifestUpdated: "อัปเดต manifest เป็น build {build} แล้ว",
+    manifestCurrent: "manifest เป็นเวอร์ชันล่าสุดแล้ว",
+    manifestFailed: "อัปเดต manifest ไม่สำเร็จ",
     systemTitle: "ระบบ",
     systemHint: "ไฟล์เกม Mods ReShade log และการซ่อม ทั้งหมดอยู่ในหน้านี้",
     tabFiles: "ไฟล์",
@@ -286,6 +303,13 @@ export const dictionaries: Record<Language, Copy> = {
     errOpenFolder: "เปิดโฟลเดอร์ไม่ได้ ตรวจว่าโฟลเดอร์นี้ยังอยู่",
     errOpenUrl: "เปิดลิงก์ไม่ได้ ลองอีกครั้ง",
     joinedHint: "เปิด FiveM แล้ว กำลังเชื่อมต่อเซิร์ฟเวอร์",
+    preflightTitle: "ไฟล์เกมยังไม่พร้อม",
+    preflightProblems:
+      "พบไฟล์ขาด {missing} ไฟล์ และไฟล์ไม่ตรง {changed} ไฟล์ ถ้าเข้าเกมตอนนี้อาจเชื่อมต่อไม่สำเร็จ",
+    preflightStale:
+      "รายการอ้างอิงไฟล์ (manifest) ทำจากเกม build {manifest} แต่เครื่องนี้เป็น build {game} ควรอัปเดต manifest ก่อน",
+    preflightRepair: "ไปหน้าซ่อม",
+    preflightContinue: "เข้าเกมต่อ",
     repairStepsTitle: "ลำดับการซ่อม",
     repairStep1: "ปิด FiveM ให้สนิท",
     repairStep2: "ตรวจแผน แล้วกดย้ายไฟล์ไปโฟลเดอร์สำรอง",
@@ -304,7 +328,9 @@ export const dictionaries: Record<Language, Copy> = {
     heatUnitOne: "คน",
     errPlay: "เปิด FiveM ไม่ได้ ปิดเกมแล้วลองอีกครั้ง",
     errCheck: "ตรวจไฟล์ไม่สำเร็จ ลองอีกครั้ง",
-    errManifest: "ไม่พบรายการอ้างอิงไฟล์ (manifest) หรืออ่านไม่ได้ กรุณาติดตั้ง launcher ใหม่",
+    errManifest: "ไม่พบรายการอ้างอิงไฟล์ (manifest) หรืออ่านไม่ได้ ลองอัปเดต manifest หรือติดตั้ง launcher ใหม่",
+    errManifestChecksum: "ไฟล์ manifest ที่ดาวน์โหลดมาไม่ผ่านการตรวจ hash",
+    errManifestDigest: "release ล่าสุดไม่มี hash ของ manifest ลองใหม่ภายหลัง",
     errInstallMissing: "ไม่พบโฟลเดอร์ FiveM ในเครื่องนี้",
     errNoLog: "ยังไม่พบ log ของ FiveM",
     errNetwork: "เชื่อมต่อเครือข่ายไม่สำเร็จ",
@@ -401,7 +427,7 @@ export const dictionaries: Record<Language, Copy> = {
     fivemPath: "FiveM folder",
     edition: "FiveM edition",
     files: "Game files",
-    filesHint: "Compare this machine against the bundled reference list",
+    filesHint: "Compare this machine against the reference list",
     check: "Check files",
     checking: "Checking...",
     allGood: "All files match",
@@ -409,6 +435,11 @@ export const dictionaries: Record<Language, Copy> = {
     changed: "Changed",
     notChecked: "Not checked yet",
     staleManifest: "Manifest is out of date: built for game build {manifest}, this machine is build {game}",
+    manifestRefresh: "Update manifest",
+    manifestRefreshing: "Updating manifest...",
+    manifestUpdated: "Manifest updated to build {build}",
+    manifestCurrent: "Manifest is up to date",
+    manifestFailed: "Could not update the manifest",
     systemTitle: "System",
     systemHint: "Game files, mods, ReShade, logs and repair live here.",
     tabFiles: "Files",
@@ -470,6 +501,13 @@ export const dictionaries: Record<Language, Copy> = {
     errOpenFolder: "The folder did not open. Check that it still exists.",
     errOpenUrl: "The link did not open. Try again.",
     joinedHint: "FiveM is open. Connecting to the server.",
+    preflightTitle: "Game files need attention",
+    preflightProblems:
+      "Missing files: {missing}. Changed files: {changed}. Joining now may fail.",
+    preflightStale:
+      "The file reference list (manifest) was built for game build {manifest}, but this machine is build {game}. Update the manifest first.",
+    preflightRepair: "Open repair",
+    preflightContinue: "Connect anyway",
     repairStepsTitle: "Repair order",
     repairStep1: "Close FiveM completely",
     repairStep2: "Check the plan, then move the files to the backup folder",
@@ -488,7 +526,9 @@ export const dictionaries: Record<Language, Copy> = {
     heatUnitOne: "player",
     errPlay: "FiveM did not start. Close the game and try again.",
     errCheck: "The file check failed. Try again.",
-    errManifest: "The bundled file reference list (manifest) is missing or unreadable. Reinstall the launcher.",
+    errManifest: "The file reference list (manifest) is missing or unreadable. Update the manifest or reinstall the launcher.",
+    errManifestChecksum: "The downloaded manifest failed the hash check.",
+    errManifestDigest: "The latest release has no manifest hash. Try again later.",
     errInstallMissing: "The FiveM folder is not found on this machine",
     errNoLog: "No FiveM log was found",
     errNetwork: "The network request failed",

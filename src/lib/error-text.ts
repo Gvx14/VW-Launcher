@@ -9,6 +9,8 @@ export function describeError(raw: string | undefined, t: Copy): string | undefi
   if (!raw) return undefined;
   const text = raw.replace(/^Error:\s*/i, "").trim();
 
+  if (/manifest checksum does not match/i.test(text)) return t.errManifestChecksum;
+  if (/manifest has no sha256 digest/i.test(text)) return t.errManifestDigest;
   if (/manifest/i.test(text)) return t.errManifest;
   if (/install not found/i.test(text)) return t.errInstallMissing;
   if (/folder not found/i.test(text)) return t.errFolderMissing;

@@ -9,7 +9,7 @@ Launcher ตรวจเวอร์ชันใหม่จาก GitHub Releas
 2. bump เวอร์ชันเป็น `X.Y.Z` ให้ครบทุกไฟล์ (หัวข้อถัดไป)
 3. รัน `npm run build:installer` (หรือ `powershell -File scripts/build-installer.ps1`)
 4. ตรวจไฟล์ `target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe`
-5. สร้าง release tag `vX.Y.Z` (published, ไม่ติ๊ก prerelease) แล้วแนบไฟล์ติดตั้ง
+5. สร้าง release tag `vX.Y.Z` (published, ไม่ติ๊ก prerelease) แล้วแนบไฟล์ติดตั้ง และ `manifest.json` (ถ้ามีการอัปเดต build ของเกม)
 6. เปิด `https://api.github.com/repos/Gvx14/VW-Launcher/releases/latest` ตรวจว่าเห็น tag และ asset
 
 ## หน้าจอเปิดแอป (Setup, Intro, Update)
@@ -116,6 +116,27 @@ VW.Launcher_X.Y.Z_x64-setup.exe
 ทั้งสองแบบใช้ได้ ไม่ต้องแก้โค้ด
 ห้ามเปลี่ยนชื่อเป็นอย่างอื่นที่ไม่ได้ลงท้าย `-setup.exe` เพราะแอปจะหาไฟล์ติดตั้งไม่เจอ
 
+## 3.5 Manifest ของไฟล์เกม (`manifest.json`)
+
+Launcher มี manifest ฝังมากับแอป (build 3258) และสามารถดาวน์โหลด manifest ใหม่จาก GitHub Release ได้
+
+- ตอนเปิดแอป (ระหว่าง Intro) launcher จะอ่าน release ล่าสุดและมองหา asset ชื่อ `manifest.json`
+- asset ต้องมี `digest` (`sha256:...`) จาก GitHub ถ้าไม่มีหรือ hash ไม่ตรง แอปจะไม่ใช้ไฟล์นั้นและคง manifest เดิมไว้
+- แอปใช้ manifest ใหม่เมื่อ `game_build` ในไฟล์มากกว่า build ที่ใช้อยู่ (หรือใช้ build เดียวกันเมื่อกดปุ่ม **อัปเดต manifest** ในหน้า System → Files)
+- ไฟล์ที่ดาวน์โหลดจะเก็บที่ `%APPDATA%\VWLauncher\manifest.json` และใช้แทน manifest ที่ฝังมา
+- ในหน้า System → Files มีปุ่ม **อัปเดต manifest** สำหรับบังคับตรวจใหม่ทันที
+
+### อัปเดต manifest เมื่อ FiveM / GTA V มี build ใหม่
+
+ทำบนเครื่องที่ติดตั้ง FiveM ปกติ (ไม่ใช่เครื่องที่ไฟล์เสีย):
+
+1. ปิด FiveM ให้สนิท แล้วอัปเดต FiveM ให้เป็น build ล่าสุด
+2. รัน `npm run manifest:snapshot` (เทียบเท่า `cargo run -p vw-cli -- snapshot crates/vw-core/assets/manifest.json`)
+3. ตรวจว่า `game_build` ใน `crates/vw-core/assets/manifest.json` เป็น build ใหม่ แล้ว commit
+4. แนบไฟล์ `crates/vw-core/assets/manifest.json` เป็น asset ชื่อ `manifest.json` ใน GitHub Release เดียวกับไฟล์ติดตั้ง
+
+ผู้เล่นที่ยังใช้ launcher เวอร์ชันเก่าจะได้รับ manifest ใหม่โดยไม่ต้องอัปเดตตัว launcher
+
 ## 4. สร้าง GitHub Release
 
 ทำผ่านหน้าเว็บ GitHub ที่ `https://github.com/Gvx14/VW-Launcher/releases/new`:
@@ -221,6 +242,9 @@ sha256sum "target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe"
    | ค่าเริ่มต้น | Intro แสดงการ์ด "มีเวอร์ชันใหม่ X.Y.Z" + ปุ่ม **Update now** (ไม่เริ่มติดตั้งเอง) |
    | `--no-digest` | กด Update now แล้วขึ้น "อัปเดตไม่สำเร็จ" พร้อมข้อความ `release asset has no sha256 digest` |
    | `--bad-name` | กด Update now แล้วขึ้น "อัปเดตไม่สำเร็จ" พร้อมข้อความ `release has no Windows setup asset` |
+   | `--manifest-build 9999` | manifest ใน mock มี build 9999 → launcher ดาวน์โหลดและใช้ manifest ใหม่ |
+   | `--no-manifest` | release ไม่มี manifest → launcher ใช้ manifest เดิมต่อ |
+   | `--bad-manifest-digest` | hash ของ manifest ไม่ตรง → launcher ปฏิเสธและใช้ manifest เดิม |
 
    ถ้าต้องการทดสอบดาวน์โหลดกับ mock ให้กด **Update now** บนการ์ดใน Intro (หรือแถบแจ้งเตือนด้านบนเมื่ออยู่ในแอป): แอปจะดาวน์โหลดไฟล์ dummy,
    ตรวจ SHA-256, สั่งเปิดไฟล์ติดตั้งผ่าน PowerShell แล้วปิดตัวเอง

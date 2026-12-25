@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Mock GitHub Releases API for testing the launcher update flow without a real release.
 // Usage: node scripts/mock-update-server.mjs [--port 8799] [--version X.Y.Z] [--no-digest] [--bad-name]
+//        [--no-manifest] [--manifest-build N] [--bad-manifest-digest]
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -38,6 +39,15 @@ const sha256 = crypto.createHash("sha256").update(payload).digest("hex");
 const base = `http://127.0.0.1:${port}`;
 const assetUrl = `${base}/download/${encodeURIComponent(assetName)}`;
 
+const manifestPath = path.join(root, "crates", "vw-core", "assets", "manifest.json");
+const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+const manifestBuild = option("--manifest-build", "");
+if (manifestBuild) manifest.game_build = Number.parseInt(manifestBuild, 10);
+const manifestPayload = Buffer.from(JSON.stringify(manifest));
+const manifestSha256 = crypto.createHash("sha256").update(manifestPayload).digest("hex");
+const includeManifest = !hasFlag("--no-manifest");
+const manifestUrl = `${base}/download/manifest.json`;
+
 const release = {
   tag_name: `v${version}`,
   name: `VW Launcher ${version}`,
@@ -51,6 +61,16 @@ const release = {
       size: payload.length,
       ...(includeDigest ? { digest: `sha256:${sha256}` } : {}),
     },
+    ...(includeManifest
+      ? [
+          {
+            name: "manifest.json",
+            browser_download_url: manifestUrl,
+            size: manifestPayload.length,
+            digest: hasFlag("--bad-manifest-digest") ? `sha256:${"0".repeat(64)}` : `sha256:${manifestSha256}`,
+          },
+        ]
+      : []),
   ],
 };
 
@@ -71,6 +91,14 @@ const server = http.createServer((req, res) => {
     res.end(payload);
     return;
   }
+  if (includeManifest && url.pathname === "/download/manifest.json") {
+    res.writeHead(200, {
+      "content-type": "application/json",
+      "content-length": manifestPayload.length,
+    });
+    res.end(manifestPayload);
+    return;
+  }
   res.writeHead(404, { "content-type": "application/json" });
   res.end(JSON.stringify({ message: "Not Found" }));
 });
@@ -87,12 +115,17 @@ server.listen(port, "127.0.0.1", () => {
   console.log(`Version: v${version} (launcher currently ${pkg.version})`);
   console.log(`Asset: ${assetName}`);
   console.log(`Digest: ${includeDigest ? `sha256:${sha256}` : "(none)"}`);
+  console.log(
+    `Manifest: ${includeManifest ? `manifest.json (build ${manifest.game_build}, sha256:${manifestSha256})` : "(none)"}`,
+  );
   console.log("");
   console.log("Run the launcher against this mock (start Vite first: npm run dev):");
   console.log(`  Git Bash:    VW_UPDATE_API_BASE=${base} ./target/debug/vw-launcher.exe`);
   console.log(`  PowerShell:  $env:VW_UPDATE_API_BASE="${base}"; .\\target\\debug\\vw-launcher.exe`);
   console.log(`Check the API: curl ${base}/repos/Gvx14/VW-Launcher/releases/latest`);
   console.log("");
-  console.log("Options: --port <n>  --version <X.Y.Z>  --no-digest  --bad-name");
+  console.log(
+    "Options: --port <n>  --version <X.Y.Z>  --no-digest  --bad-name  --no-manifest  --manifest-build <n>  --bad-manifest-digest",
+  );
   console.log("Press Ctrl+C to stop.");
 });

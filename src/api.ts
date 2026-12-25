@@ -57,6 +57,13 @@ export interface Config {
   setup_done: boolean;
 }
 
+export interface ManifestRefresh {
+  updated: boolean;
+  source: "bundled" | "downloaded";
+  build: number | null;
+  files: number;
+}
+
 export interface UpdateInfo {
   current: string;
   latest: string;
@@ -111,6 +118,7 @@ export const api = {
   setFiveMRoot: (path: string) => invoke<InstallView>("set_fivem_root", { path }),
   setGamePath: (path: string) => invoke<InstallView>("set_game_path", { path }),
   checkFiles: (verifyHash = false) => invoke<CheckReport>("check_files", { verifyHash }),
+  refreshManifest: (force = false) => invoke<ManifestRefresh>("refresh_manifest", { force }),
   play: () => invoke<string>("play"),
   readLog: (lines = 120) => invoke<LogView | null>("read_log", { lines }),
   diagnose: () => invoke<Diagnosis>("run_diagnosis"),

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use vw_core::{config, connect, diagnose, install::Install, logs, manifest, repair, server};
+use vw_core::{config, connect, diagnose, install::Install, logs, manifest, repair, server, update};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -47,6 +47,12 @@ fn run(command: &str, rest: &[String]) -> Result<(), Box<dyn std::error::Error>>
             };
             let report = found.check(&install, false);
             print_json(&report)?;
+        }
+        "manifest" => print_json(&manifest::info(&config::dir())?)?,
+        "manifest-refresh" => {
+            let repo = update::repo_or_default(config.update_repo.as_deref());
+            let outcome = manifest::refresh(&config::dir(), &repo, true)?;
+            print_json(&outcome)?;
         }
         "play" => {
             let uri = connect::uri(&config.server.host);
@@ -107,6 +113,8 @@ fn print_help() {
          info              show the detected FiveM install\n\
          snapshot [path]   write manifest.json from this machine\n\
          check [path]      compare the install against a manifest\n\
+         manifest          show which manifest is in use\n\
+         manifest-refresh  download the newest manifest from the latest release\n\
          play              open the server from config\n\
          logs [n]          show the last n lines of the newest log\n\
          diagnose          run the crash rules on the newest log\n\

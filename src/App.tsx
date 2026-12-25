@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
 import bandPhoto from "@/assets/band-photo.webp";
@@ -6,6 +6,15 @@ import { AppIntro } from "@/components/app-intro";
 import { PageDock, type Page } from "@/components/page-dock";
 import { WindowBar } from "@/components/window-bar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Home } from "@/pages/home";
 import { SetupPage } from "@/pages/setup";
 import { SystemPage } from "@/pages/system";
@@ -17,6 +26,7 @@ import { buildReport } from "@/lib/report";
 import { copyText } from "@/components/ui/copy-button";
 
 const STATUS_POLL_MS = 15_000;
+const REPORT_FRESH_MS = 60_000;
 
 interface Notice {
   code: "play" | "check" | "manifest";
@@ -42,12 +52,23 @@ export default function App() {
   const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
   const [checking, setChecking] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [preflightChecking, setPreflightChecking] = useState(false);
+  const [preflight, setPreflight] = useState<CheckReport | null>(null);
+  const [preflightOpen, setPreflightOpen] = useState(false);
+  const preflightPrimaryRef = useRef<HTMLButtonElement>(null);
+  const pendingCheckRef = useRef<Promise<CheckReport | null> | null>(null);
   const [joined, setJoined] = useState(false);
   const [systemTab, setSystemTab] = useState("files");
   const [version, setVersion] = useState("");
   const [reportCopied, setReportCopied] = useState(false);
   const [update, setUpdate] = useState<UpdateState>({ status: "idle" });
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [manifestBusy, setManifestBusy] = useState(false);
+  const [manifestNotice, setManifestNotice] = useState<{
+    code: "updated" | "current" | "error";
+    build?: number | null;
+    detail?: string;
+  } | null>(null);
   const [windowActive, setWindowActive] = useState(true);
 
   const t = dictionaries[language];
@@ -178,7 +199,7 @@ export default function App() {
 
   const updateBlocked = update.status === "available" || update.status === "downloading";
 
-  const join = async () => {
+  const launchFiveM = async () => {
     if (updateBlocked) return;
     setJoining(true);
     setNotice(null);
@@ -192,6 +213,40 @@ export default function App() {
     } finally {
       setJoining(false);
     }
+  };
+
+  const join = async () => {
+    if (updateBlocked || joining || preflightChecking) return;
+    setNotice(null);
+    const pending = pendingCheckRef.current;
+    const fresh =
+      report && reportAt !== null && Date.now() - reportAt <= REPORT_FRESH_MS ? report : null;
+    let result: CheckReport | null = pending ? null : fresh;
+    if (pending || !fresh) {
+      setPreflightChecking(true);
+      try {
+        if (pending) {
+          // A file check is already running: wait for it and use its result.
+          result = await pending;
+        } else {
+          result = await api.checkFiles(false);
+          setReport(result);
+          setReportAt(Date.now());
+        }
+      } catch {
+        // The quick check is a guard only: if it cannot run, let FiveM start.
+        result = null;
+      } finally {
+        setPreflightChecking(false);
+      }
+      if (!result) result = fresh;
+    }
+    if (result && (result.missing.length + result.changed.length > 0 || result.stale_manifest)) {
+      setPreflight(result);
+      setPreflightOpen(true);
+      return;
+    }
+    await launchFiveM();
   };
 
   useEffect(() => {
@@ -215,27 +270,37 @@ export default function App() {
       ) {
         return;
       }
-      if (page !== "home" || joining || !status?.online || updateBlocked) return;
+      if (page !== "home" || joining || preflightChecking || !status?.online || updateBlocked) return;
       event.preventDefault();
       void join();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [page, joining, status, join, updateBlocked]);
+  }, [page, joining, preflightChecking, status, join, updateBlocked]);
 
   const check = async () => {
     setChecking(true);
     setNotice(null);
+    const run = api.checkFiles().then(
+      (result) => {
+        setReport(result);
+        setReportAt(Date.now());
+        return result;
+      },
+      (error) => {
+        const detail = String(error);
+        setNotice({
+          code: /manifest/i.test(detail) ? "manifest" : "check",
+          detail,
+        });
+        return null;
+      },
+    );
+    pendingCheckRef.current = run;
     try {
-      setReport(await api.checkFiles());
-      setReportAt(Date.now());
-    } catch (error) {
-      const detail = String(error);
-      setNotice({
-        code: /manifest/i.test(detail) ? "manifest" : "check",
-        detail,
-      });
+      await run;
     } finally {
+      if (pendingCheckRef.current === run) pendingCheckRef.current = null;
       setChecking(false);
     }
   };
@@ -301,10 +366,35 @@ export default function App() {
     }
   };
 
+  const refreshManifest = async (manual = false) => {
+    if (manual) {
+      setManifestBusy(true);
+      setManifestNotice(null);
+    }
+    try {
+      const result = await api.refreshManifest(manual);
+      if (result.updated) {
+        setReport(null);
+        setReportAt(null);
+        if (manual) void check();
+      }
+      if (manual) {
+        setManifestNotice(
+          result.updated ? { code: "updated", build: result.build } : { code: "current" },
+        );
+      }
+    } catch (error) {
+      if (manual) setManifestNotice({ code: "error", detail: String(error) });
+    } finally {
+      if (manual) setManifestBusy(false);
+    }
+  };
+
   // Check while the opening animation plays, so the result is ready when it ends.
   useEffect(() => {
     if (boot !== "intro") return;
     void checkUpdate(true);
+    void refreshManifest(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boot]);
 
@@ -328,6 +418,24 @@ export default function App() {
 
   const updateErrorDetail =
     update.status === "error" ? update.error.replace(/^update failed:\s*/i, "") : "";
+
+  const preflightProblems = preflight ? preflight.missing.length + preflight.changed.length : 0;
+  const preflightText = preflight
+    ? [
+        preflightProblems > 0
+          ? t.preflightProblems
+              .replace("{missing}", String(preflight.missing.length))
+              .replace("{changed}", String(preflight.changed.length))
+          : null,
+        preflight.stale_manifest
+          ? t.preflightStale
+              .replace("{manifest}", String(preflight.manifest_build ?? "—"))
+              .replace("{game}", String(install?.install?.default_build ?? "—"))
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : "";
 
   const applyInstall = (next: InstallView) => {
     setInstall(next);
@@ -485,6 +593,7 @@ export default function App() {
               diagnosis={diagnosis}
               presence={presence}
               joining={joining}
+              preflightChecking={preflightChecking}
               joined={joined}
               checking={checking}
               checkedAt={checkedAt}
@@ -523,7 +632,14 @@ export default function App() {
               onRefreshLog={() => void refreshLog()}
               reportCopied={reportCopied}
               onCopyReport={() => void copyReport()}
+              manifestBusy={manifestBusy}
+              manifestNotice={manifestNotice}
+              onRefreshManifest={() => void refreshManifest(true)}
               onInstallChange={applyInstall}
+              onFilesChanged={() => {
+                setReport(null);
+                setReportAt(null);
+              }}
             />
           )}
             </motion.div>
@@ -553,6 +669,69 @@ export default function App() {
             </motion.div>
           ) : null}
         </AnimatePresence>
+
+        <Dialog open={preflightOpen} onOpenChange={setPreflightOpen}>
+          <DialogContent
+            className="rounded-2xl shadow-xl"
+            closeLabel={t.closeDialog}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              preflightPrimaryRef.current?.focus();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>{t.preflightTitle}</DialogTitle>
+              <DialogDescription>{preflightText}</DialogDescription>
+            </DialogHeader>
+            {preflight && preflightProblems > 0 ? (
+              <ul className="flex flex-col gap-1 border border-border px-3 py-2">
+                {[...preflight.missing, ...preflight.changed].slice(0, 6).map((path) => (
+                  <li
+                    key={path}
+                    className="truncate font-mono text-[11px] text-foreground/65 select-text"
+                    title={path}
+                  >
+                    {path}
+                  </li>
+                ))}
+                {preflightProblems > 6 ? (
+                  <li className="text-[11px] text-foreground/55">+{preflightProblems - 6}</li>
+                ) : null}
+              </ul>
+            ) : null}
+            <DialogFooter>
+              <Button variant="outline" className="rounded-lg" onClick={() => setPreflightOpen(false)}>
+                {t.cancel}
+              </Button>
+              <Button
+                variant="outline"
+                className="rounded-lg"
+                onClick={() => {
+                  setPreflightOpen(false);
+                  void launchFiveM();
+                }}
+              >
+                {t.preflightContinue}
+              </Button>
+              <Button
+                ref={preflightPrimaryRef}
+                className="rounded-lg"
+                onClick={() => {
+                  const hasProblems = preflightProblems > 0;
+                  setPreflightOpen(false);
+                  if (hasProblems) {
+                    setSystemTab("repair");
+                    setPage("system");
+                  } else {
+                    void refreshManifest(true);
+                  }
+                }}
+              >
+                {preflightProblems > 0 ? t.preflightRepair : t.manifestRefresh}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

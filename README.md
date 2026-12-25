@@ -12,7 +12,7 @@ Launcher สำหรับเซิร์ฟเวอร์ FiveM roleplay **VW
 
 - **หน้าแรก (Home)**: สถานะเซิร์ฟเวอร์จริงจากรายการเซิร์ฟเวอร์สาธารณะของ Cfx.re (`frontend.cfx-services.net/api/servers/single/vqj3ymq`) ทุก 15 วินาที, จำนวนผู้เล่น/ความจุ, กราฟเวลาเล่นย้อนหลัง 7 วัน, ปุ่มเล่นเชื่อมต่อ FiveM และแจ้งเตือนเมื่อไฟล์เกมยังไม่ถูกตรวจ
 - **โซนระบบ (System)**
-  - **Files**: ตรวจไฟล์เกมเทียบ manifest ฝังในแอป (418 ไฟล์, build 3258) แสดงไฟล์ขาด/เปลี่ยน/ล้าสมัย และเตือนเมื่อ manifest อาจเก่ากว่าตัวเกม
+  - **Files**: ตรวจไฟล์เกมเทียบ manifest (ฝังในแอป 418 ไฟล์ build 3258 หรือดาวน์โหลดใหม่จาก GitHub Release พร้อมตรวจ SHA-256) แสดงไฟล์ขาด/เปลี่ยน/ล้าสมัย และมีปุ่ม "อัปเดต manifest"
   - **Mods / ReShade**: หน้ายังเป็นที่วางแผนไว้ ยังไม่มีการติดตั้งมอดหรือเลือกพรีเซ็ต ReShade (ไม่แจกไบนารี ReShade)
   - **Log**: อ่านไฟล์ log ล่าสุดของ FiveM และวิเคราะห์สาเหตุที่พบบ่อยพร้อมหลักฐาน
   - **Repair**: สร้างแผนซ่อมและลงมือซ่อมโดย**ย้าย**ไฟล์เสียไปโฟลเดอร์สำรองพร้อมเวลา ไม่ลบไฟล์
@@ -34,7 +34,7 @@ Launcher สำหรับเซิร์ฟเวอร์ FiveM roleplay **VW
 ```
 crates/vw-core/      ไลบรารี Rust: config, install, manifest, logs, diagnose, repair, server, update
 crates/vw-cli/       CLI ตรวจไฟล์/ตรวจเครื่องมือ (`vw-cli check`)
-crates/vw-core/assets/manifest.json  manifest ฝังมากับแอป
+crates/vw-core/assets/manifest.json  manifest ฝังมากับแอป (สร้างใหม่ด้วย npm run manifest:snapshot)
 src-tauri/           Tauri 2 shell และคำสั่ง IPC (`src-tauri/src/lib.rs`)
 src/                 UI React + TypeScript + Tailwind (หน้า home, system, คอมโพเนนต์, i18n)
 docs/                DESIGN.md, spec.md, RELEASING.md, adr/

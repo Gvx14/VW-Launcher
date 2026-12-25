@@ -8,6 +8,7 @@ An instrument panel, not a card deck. One near-black surface, white data, one ic
 - Title bar 48px. Left: mark + wordmark. Centre: two page tabs. Right: TH | EN, minimise, close as plain glyphs.
 - **No cards.** The surface is divided by 1px hairlines into bands and columns. A region is a band, not a box.
 - Corners are square: 2px on controls, 0 on bars, badges and rows. No shadow, no gradient, no glow.
+- New buttons and cards use rounded corners: cards `rounded-2xl`, buttons `rounded-lg` or rounder. Older square controls stay as they are until touched.
 - One edge rule: a hairline, never a hairline plus a shadow.
 
 ## Colour

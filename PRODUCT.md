@@ -39,7 +39,7 @@ Confirmed:
 
 - Detect the FiveM install: root, app folder, executable, game folder, edition, default build.
 - Show live server status: online, players, capacity, resources, game build, OneSync, latency.
-- Check game files against the bundled manifest (418 entries) and report missing or changed files.
+- Check game files against the reference manifest (418 entries) and report missing, changed or stale files. The launcher uses the bundled manifest, or a newer `manifest.json` release asset verified by SHA-256.
 - Read the newest FiveM log, list known failure patterns with evidence, and show the inspected line count.
 - Build a repair plan, then apply it by moving files into a timestamped backup folder. Nothing is deleted.
 - Two pages: server status and join (Home), and system tools (Files, Mods, ReShade, Log, Repair).
@@ -50,7 +50,7 @@ Constraints:
 - The launcher never writes inside the GTA V game folder. It writes only inside the FiveM folder.
 - ReShade binaries are never redistributed. Presets only.
 - Repairs always move, never delete, and stay reversible.
-- The bundled manifest can become stale after a game update; the UI must say so.
+- The reference manifest can become stale after a game update; the launcher refreshes it from the latest release asset and the UI says so when it is still out of date.
 - Self-update checks GitHub Releases for a newer tag, downloads the `*-setup.exe` asset, verifies its SHA-256 digest, and runs the installer silently. The repo is `update_repo` in config or `VW_UPDATE_REPO` (default `Gvx14/VW-Launcher`).
 - MVP has no central backend: no Discord news feed, no Discord login, no whitelist. Everything runs on the player's machine. Server status defaults to the Cfx.re public server list entry for join code `vqj3ymq` (`frontend.cfx-services.net/api/servers/single/vqj3ymq`); a direct FiveM server URL (`/info.json`, `/players.json`) still works when set in `status_url`.
 - Source lives at `https://github.com/Gvx14/VW-Launcher`; installers are published in its GitHub Releases, never committed to git.

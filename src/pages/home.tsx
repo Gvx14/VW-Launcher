@@ -33,6 +33,7 @@ export function Home({
   diagnosis,
   presence,
   joining,
+  preflightChecking,
   joined,
   checking,
   checkedAt,
@@ -55,6 +56,7 @@ export function Home({
   diagnosis: Diagnosis | null;
   presence: PresenceGrid;
   joining: boolean;
+  preflightChecking: boolean;
   joined: boolean;
   checking: boolean;
   checkedAt: number | null;
@@ -240,14 +242,14 @@ export function Home({
             <ShimmerButton
               type="button"
               onClick={onPlay}
-              disabled={joining || playBlocked}
+              disabled={joining || preflightChecking || playBlocked}
               aria-describedby={playBlocked ? "server-offline-hint" : undefined}
-              shimmerColor={playBlocked ? "#f1f2f4" : "#ffffc9"}
-              glowColor={playBlocked ? "#c4c8ce" : "#ff7a1a"}
+              shimmerColor={playBlocked ? "#f1f2f4" : "#e8f7ff"}
+              glowColor={playBlocked ? "#c4c8ce" : "#88ccf1"}
               background={
                 playBlocked
                   ? "linear-gradient(160deg,#a3a7ae,#74777e 55%,#4f5157)"
-                  : "linear-gradient(160deg,#ffba57,#ff6a0a 55%,#ec3700)"
+                  : "linear-gradient(160deg,#b9e6fb,#88ccf1 55%,#4f9fd6)"
               }
               shimmerDuration="1.25s"
               borderRadius="10px"
@@ -258,7 +260,7 @@ export function Home({
                 "motion-safe:enabled:hover:-translate-y-px motion-safe:enabled:active:scale-[.96] motion-reduce:transition-none motion-reduce:active:translate-y-0",
                 playBlocked
                   ? "shadow-[0_3px_0_#3a3c41,0_4px_4px_#1415184d,0_11px_21px_-8px_#00000080]"
-                  : "shadow-[0_3px_0_#b03006,0_4px_4px_#671a004d,0_11px_21px_-8px_#ff5900cf]",
+                  : "shadow-[0_3px_0_#3a7ea9,0_4px_4px_#0b2d454d,0_11px_21px_-8px_#88ccf1cf]",
               )}
             >
               <span
@@ -267,7 +269,7 @@ export function Home({
                   joining ? "text-[30px]" : "text-[46px]",
                   playBlocked
                     ? "bg-[linear-gradient(#8b8f96,#676a71_50%,#51545a_51%,#7a7e85)] text-paper shadow-[inset_0_1px_1px_#dfe1e4,inset_0_-2px_4px_#a9adb4] text-shadow-[0_1px_2px_#2c2e33c9]"
-                    : "bg-[linear-gradient(#ff9031,#ff5205_50%,#db3100_51%,#ff6815)] text-white shadow-[inset_0_1px_1px_#ffea9a,inset_0_-2px_4px_#ffb64b] text-shadow-[0_1px_2px_#962606c9]",
+                    : "bg-[linear-gradient(#aee1f8,#88ccf1_50%,#4f9fd6_51%,#79c3ee)] text-ink shadow-[inset_0_1px_1px_#e6f6ff,inset_0_-2px_4px_#3f8fc4] text-shadow-[0_1px_1px_#e8f7ffcc]",
                 )}
               >
                 <span
@@ -276,7 +278,7 @@ export function Home({
                     "pointer-events-none absolute inset-x-[5px] inset-y-1.5 rounded-lg [mask-image:linear-gradient(90deg,black,transparent_23%,transparent_77%,black)]",
                     playBlocked
                       ? "bg-[repeating-linear-gradient(112deg,#1c1d2040_0_3px,#e6e8ec55_3px_4px,transparent_4px_7px)]"
-                      : "bg-[repeating-linear-gradient(112deg,#83100040_0_3px,#ffde8c55_3px_4px,transparent_4px_7px)]",
+                      : "bg-[repeating-linear-gradient(112deg,#124b7040_0_3px,#e3f4ff55_3px_4px,transparent_4px_7px)]",
                   )}
                 />
                 <motion.span

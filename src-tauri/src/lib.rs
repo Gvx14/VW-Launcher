@@ -5,8 +5,6 @@ use vw_core::{config, connect, diagnose, install::Install, logs, manifest, repai
 
 type CommandResult<T> = Result<T, String>;
 
-const DEFAULT_UPDATE_REPO: &str = "Gvx14/VW-Launcher";
-
 #[derive(Serialize)]
 struct InstallView {
     found: bool,
@@ -283,17 +281,17 @@ fn complete_setup() -> CommandResult<()> {
 }
 
 fn update_repo() -> String {
-    if let Ok(value) = std::env::var("VW_UPDATE_REPO") {
-        let trimmed = value.trim();
-        if !trimmed.is_empty() {
-            return trimmed.to_string();
-        }
-    }
-    config::load()
-        .update_repo
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| DEFAULT_UPDATE_REPO.to_string())
+    update::repo_or_default(config::load().update_repo.as_deref())
+}
+
+#[tauri::command]
+async fn refresh_manifest(force: bool) -> CommandResult<manifest::RefreshOutcome> {
+    tauri::async_runtime::spawn_blocking(move || {
+        manifest::refresh(&config::dir(), &update_repo(), force)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -449,6 +447,7 @@ pub fn run() {
             server_status,
             update_check,
             update_install,
+            refresh_manifest,
             get_settings,
             set_language,
             complete_setup,

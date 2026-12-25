@@ -61,7 +61,11 @@ export function SystemPage({
   onRefreshLog,
   reportCopied,
   onCopyReport,
+  manifestBusy,
+  manifestNotice,
+  onRefreshManifest,
   onInstallChange,
+  onFilesChanged,
 }: {
   t: Copy;
   install: InstallView | null;
@@ -79,7 +83,11 @@ export function SystemPage({
   onRefreshLog: () => void;
   reportCopied: boolean;
   onCopyReport: () => void;
+  manifestBusy: boolean;
+  manifestNotice: { code: "updated" | "current" | "error"; build?: number | null; detail?: string } | null;
+  onRefreshManifest: () => void;
   onInstallChange: (install: InstallView) => void;
+  onFilesChanged: () => void;
 }) {
   const [plan, setPlan] = useState<RepairPlan | null>(null);
   const [planning, setPlanning] = useState(false);
@@ -171,6 +179,7 @@ export function SystemPage({
       setOutcome(await api.repairApply());
       setPlan(null);
       setConfirmOpen(false);
+      onFilesChanged();
     } catch (cause) {
       setError({
         code: "repairApply",
@@ -253,10 +262,21 @@ export function SystemPage({
                   <h2 className="text-[13px] font-semibold tracking-[0.06em] uppercase">{t.reportTitle}</h2>
                   <p className="mt-1 text-[12px] text-foreground/65">{t.filesHint}</p>
                 </div>
-                <Button size="sm" onClick={onCheck} disabled={checking}>
-                  <RefreshCw className={cn(checking && "animate-spin")} />
-                  {checking ? t.checking : t.check}
-                </Button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onRefreshManifest}
+                    disabled={manifestBusy}
+                  >
+                    <RefreshCw className={cn(manifestBusy && "animate-spin")} />
+                    {manifestBusy ? t.manifestRefreshing : t.manifestRefresh}
+                  </Button>
+                  <Button size="sm" onClick={onCheck} disabled={checking}>
+                    <RefreshCw className={cn(checking && "animate-spin")} />
+                    {checking ? t.checking : t.check}
+                  </Button>
+                </div>
               </div>
 
               <div className="mt-5 flex items-end justify-between gap-6 border-t border-border pt-4">
@@ -282,6 +302,21 @@ export function SystemPage({
                       {t.staleManifest
                         .replace("{manifest}", String(report.manifest_build ?? "—"))
                         .replace("{game}", String(installData?.default_build ?? "—"))}
+                    </p>
+                  )}
+                  {manifestNotice && (
+                    <p
+                      className={cn(
+                        "mt-2 text-[11.5px]",
+                        manifestNotice.code === "error" ? "text-signal/90" : "text-foreground/65",
+                      )}
+                      title={manifestNotice.detail}
+                    >
+                      {manifestNotice.code === "updated"
+                        ? t.manifestUpdated.replace("{build}", String(manifestNotice.build ?? "—"))
+                        : manifestNotice.code === "current"
+                          ? t.manifestCurrent
+                          : `${t.manifestFailed}${manifestNotice.detail ? `: ${describeError(manifestNotice.detail, t)}` : ""}`}
                     </p>
                   )}
                   {!report && (
