@@ -56,7 +56,11 @@ try {
 if (!skipBuild) {
   console.log("Building installer...");
   const npm = process.platform === "win32" ? "npm.cmd" : "npm";
-  execFileSync(npm, ["run", "build:installer"], { cwd: root, stdio: "inherit" });
+  execFileSync(npm, ["run", "build:installer"], {
+    cwd: root,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
 }
 
 const installerPath = join(
