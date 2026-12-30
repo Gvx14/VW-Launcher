@@ -7,10 +7,9 @@ Launcher ตรวจเวอร์ชันใหม่จาก GitHub Releas
 
 1. ปิดแอป `vw-launcher.exe` ที่เปิดอยู่
 2. bump เวอร์ชันเป็น `X.Y.Z` ให้ครบทุกไฟล์ (หัวข้อถัดไป)
-3. รัน `npm run build:installer` (หรือ `powershell -File scripts/build-installer.ps1`)
-4. ตรวจไฟล์ `target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe`
-5. สร้าง release tag `vX.Y.Z` (published, ไม่ติ๊ก prerelease) แล้วแนบไฟล์ติดตั้ง และ `manifest.json` (ถ้ามีการอัปเดต build ของเกม)
-6. เปิด `https://api.github.com/repos/Gvx14/VW-Launcher/releases/latest` ตรวจว่าเห็น tag และ asset
+3. รัน `npm run release` — build ไฟล์ติดตั้ง, สร้าง release tag `vX.Y.Z` (published, latest), แนบไฟล์ติดตั้งและ `manifest.json`, ตรวจ digest ให้เอง (ถ้า build ไว้แล้ว ใช้ `npm run release -- --skip-build`)
+4. ตรวจไฟล์ `src-tauri/target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe`
+5. เปิด `https://api.github.com/repos/Gvx14/VW-Launcher/releases/latest` ตรวจว่าเห็น tag และ asset ทั้ง `*-setup.exe` และ `manifest.json`
 
 ## หน้าจอเปิดแอป (Setup, Intro, Update)
 
@@ -86,7 +85,7 @@ npm run build:installer
 ได้ไฟล์ที่:
 
 ```
-target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe
+src-tauri/target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe
 ```
 
 ชื่อไฟล์มาจาก `productName` + `version` + สถาปัตยกรรม ใน `src-tauri/tauri.conf.json`
@@ -124,6 +123,7 @@ Launcher มี manifest ฝังมากับแอป (build 3258) แล�
 - asset ต้องมี `digest` (`sha256:...`) จาก GitHub ถ้าไม่มีหรือ hash ไม่ตรง แอปจะไม่ใช้ไฟล์นั้นและคง manifest เดิมไว้
 - แอปใช้ manifest ใหม่เมื่อ `game_build` ในไฟล์มากกว่า build ที่ใช้อยู่ (หรือใช้ build เดียวกันเมื่อกดปุ่ม **อัปเดต manifest** ในหน้า System → Files)
 - ไฟล์ที่ดาวน์โหลดจะเก็บที่ `%APPDATA%\VWLauncher\manifest.json` และใช้แทน manifest ที่ฝังมา
+- ทุก release ต้องแนบ `manifest.json` คู่กับไฟล์ติดตั้งเสมอ (ถ้าไม่มี การ refresh จะไม่ทำอะไร) `npm run release` แนบให้อัตโนมัติ
 - ในหน้า System → Files มีปุ่ม **อัปเดต manifest** สำหรับบังคับตรวจใหม่ทันที
 
 ### อัปเดต manifest เมื่อ FiveM / GTA V มี build ใหม่
@@ -139,13 +139,26 @@ Launcher มี manifest ฝังมากับแอป (build 3258) แล�
 
 ## 4. สร้าง GitHub Release
 
+### วิธีหลัก: `npm run release`
+
+หลัง bump เวอร์ชันและ commit/push ขึ้น `main` แล้ว รัน:
+
+```bash
+npm run release
+```
+
+สคริปต์จะตรวจว่าเลขเวอร์ชันตรงกันทุกไฟล์, build ตัวติดตั้ง (ข้ามได้ด้วย `--skip-build`), สร้าง release `vX.Y.Z` ถ้ายังไม่มี, อัปโหลดไฟล์ติดตั้งและ `crates/vw-core/assets/manifest.json` (แนบ `manifest.json` เสมอ), แล้วตรวจ digest กับไฟล์ในเครื่อง
+ใช้ `GITHUB_TOKEN` หรือ git credential ของเครื่องได้เลย ใส่ release notes ได้ด้วย `-- --notes "..."`
+
+### วิธีสำรอง: หน้าเว็บ GitHub
+
 ทำผ่านหน้าเว็บ GitHub ที่ `https://github.com/Gvx14/VW-Launcher/releases/new`:
 
 - **Choose a tag**: พิมพ์ `vX.Y.Z` แล้วกด Create new tag on publish (เช่น `v1.0.1` — ต้องมี `v` นำหน้าได้)
 - **Target**: `main`
 - **Release title**: `VW Launcher X.Y.Z`
 - **Description**: สรุปสิ่งที่เปลี่ยน (ตัวอย่างด้านล่าง)
-- แนบไฟล์ `target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe`
+- แนบไฟล์ `src-tauri/target/release/bundle/inno/VW.Launcher_X.Y.Z_x64-setup.exe` และ `crates/vw-core/assets/manifest.json` (ตั้งชื่อ asset ว่า `manifest.json`)
 - ติ๊ก **Set as the latest release**
 - ไม่ติ๊ก **Set as a pre-release** และไม่กด Save draft (draft จะไม่ถูกมองเห็น)
 - กด **Publish release**
@@ -162,7 +175,8 @@ VW Launcher 1.0.1
 ถ้าใช้ GitHub CLI (`gh`) แทนหน้าเว็บ:
 
 ```bash
-gh release create v1.0.1 "target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe" \
+gh release create v1.0.1 "src-tauri/target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe" \
+  crates/vw-core/assets/manifest.json \
   --repo Gvx14/VW-Launcher \
   --title "VW Launcher 1.0.1" \
   --notes "VW Launcher 1.0.1" \
@@ -183,7 +197,7 @@ curl -sS -H "Accept: application/vnd.github+json" \
 - `digest` เป็น `sha256:<hash>` ตรงกับ `sha256sum` ของไฟล์ในเครื่อง
 
 ```bash
-sha256sum "target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe"
+sha256sum "src-tauri/target/release/bundle/inno/VW.Launcher_1.0.1_x64-setup.exe"
 ```
 
 ### ทดสอบในแอป

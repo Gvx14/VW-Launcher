@@ -1,7 +1,7 @@
 {
   "name": "vw-launcher",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "tauri": "tauri",
     "mock:update": "node scripts/mock-update-server.mjs",
     "manifest:snapshot": "cargo run -p vw-cli -- snapshot crates/vw-core/assets/manifest.json",
-    "build:installer": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-installer.ps1"
+    "build:installer": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-installer.ps1",
+    "release": "node scripts/publish-release.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
