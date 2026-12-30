@@ -80,6 +80,25 @@ export interface Copy {
   reshadeBody: string;
   repairTitle: string;
   repairBody: string;
+  gameFilesSection: string;
+  gameRepairCheckFirst: string;
+  gameRepairBackup: string;
+  gameRepairBackingUp: string;
+  gameRepairStart: string;
+  gameRepairStarting: string;
+  gameRepairAfterBackup: string;
+  gameRepairStarted: string;
+  gameRepairStepsTitle: string;
+  gameRepairStep1: string;
+  gameRepairStep2: string;
+  gameRepairStep3: string;
+  gameRepairStep4: string;
+  gameRepairStep5: string;
+  gameRepairReinstallHint: string;
+  gameRepairOpenSite: string;
+  gameRepairGtaNote: string;
+  cacheRepairTitle: string;
+  cacheRepairBody: string;
   repairIdleTitle: string;
   repairIdleBody: string;
   repairPlan: string;
@@ -119,6 +138,8 @@ export interface Copy {
   preflightStale: string;
   preflightRepair: string;
   preflightContinue: string;
+  preflightFixSteps: string;
+  preflightBackup: string;
   checkedOn: string;
   neverChecked: string;
   filesCheckedHint: string;
@@ -265,8 +286,36 @@ export const dictionaries: Record<Language, Copy> = {
     modsBody: "วางไฟล์ Mods ไว้ในโฟลเดอร์ plugins แล้วเปิด launcher อีกครั้ง",
     reshadeTitle: "ยังไม่มี preset ของ ReShade",
     reshadeBody: "launcher แจกเฉพาะ preset ไม่แจกตัว ReShade",
-    repairTitle: "ซ่อมไฟล์เบื้องต้น",
-    repairBody: "launcher ย้ายไฟล์ที่เสียไปโฟลเดอร์สำรอง ไม่ลบถาวร และไม่แตะโฟลเดอร์เกม",
+    repairTitle: "ซ่อมไฟล์เกม",
+    repairBody:
+      "สำรองไฟล์ที่ไม่ตรง แล้วติดตั้ง FiveM ทับโฟลเดอร์นี้หรือให้ FiveM อัปเดต FiveM ไม่ดาวน์โหลดไฟล์ที่ขาดกลับมาเองตอนเปิดตามปกติ ไม่ลบถาวร และไม่แตะโฟลเดอร์ GTA V",
+    gameFilesSection: "ไฟล์เกม",
+    gameRepairCheckFirst: "กดตรวจไฟล์ก่อน เพื่อดูไฟล์ที่ขาดหรือไม่ตรง",
+    gameRepairBackup: "สำรองไฟล์ที่ไม่ตรง",
+    gameRepairBackingUp: "กำลังสำรอง...",
+    gameRepairStart: "เปิด FiveM",
+    gameRepairStarting: "กำลังเปิด FiveM...",
+    gameRepairAfterBackup: "ขั้นต่อไป: ติดตั้ง FiveM ทับโฟลเดอร์นี้จาก fivem.net แล้วเปิด FiveM ให้อัปเดต",
+    gameRepairStarted:
+      "เปิด FiveM แล้ว ถ้ามีอัปเดตให้รอจนเสร็จ FiveM ไม่ดาวน์โหลดไฟล์ที่ขาดกลับมาเองตอนเปิดตามปกติ",
+    gameRepairStepsTitle: "ขั้นตอนซ่อมไฟล์เกม",
+    gameRepairStep1: "ปิด FiveM ให้สนิท",
+    gameRepairStep2:
+      "กดสำรองไฟล์ที่ไม่ตรง ไฟล์จะถูกย้ายไปโฟลเดอร์สำรอง ไฟล์ที่ขาดไม่ต้องสำรอง",
+    gameRepairStep3:
+      "เปิด fivem.net ดาวน์โหลดตัวติดตั้ง FiveM แล้วติดตั้งทับโฟลเดอร์นี้ โดยใช้โฟลเดอร์เดิม",
+    gameRepairStep4:
+      "เปิด FiveM รอให้อัปเดตเสร็จและถึงหน้าเมนู แล้วปิด FiveM",
+    gameRepairStep5:
+      "กดตรวจไฟล์อีกครั้ง ถ้ายังไม่ผ่าน ให้ตรวจความสมบูรณ์ของ GTA V ในเกม launcher",
+    gameRepairReinstallHint:
+      "FiveM ไม่ดาวน์โหลดไฟล์ที่ขาดกลับมาเองเมื่อเป็นเวอร์ชันล่าสุดอยู่แล้ว วิธีคืนไฟล์ทางการ: รันตัวติดตั้ง FiveM ทับโฟลเดอร์นี้ (fivem.net) หรือให้ FiveM อัปเดต แล้วกดตรวจไฟล์อีกครั้ง",
+    gameRepairOpenSite: "เปิด fivem.net",
+    gameRepairGtaNote:
+      "launcher ไม่แตะโฟลเดอร์ GTA V: Steam → Properties → Installed Files → Verify integrity; Epic → Manage → Verify; Rockstar Launcher → Settings → Verify",
+    cacheRepairTitle: "ซ่อม cache จาก log",
+    cacheRepairBody:
+      "ใช้เมื่อ log บอกว่ามี cache ค้างหรือไฟล์ดาวน์โหลดเสีย launcher จะย้ายไปสำรอง ไม่ลบ",
     repairIdleTitle: "ยังไม่มีแผนซ่อม",
     repairIdleBody: "กดตรวจแผนซ่อม เพื่อดูก่อนว่าจะย้ายไฟล์ใดไปโฟลเดอร์สำรอง",
     repairPlan: "ตรวจแผนซ่อม",
@@ -310,6 +359,8 @@ export const dictionaries: Record<Language, Copy> = {
       "รายการอ้างอิงไฟล์ (manifest) ทำจากเกม build {manifest} แต่เครื่องนี้เป็น build {game} ควรอัปเดต manifest ก่อน",
     preflightRepair: "ไปหน้าซ่อม",
     preflightContinue: "เข้าเกมต่อ",
+    preflightFixSteps: "วิธีซ่อม",
+    preflightBackup: "สำรองไฟล์ที่ไม่ตรง",
     repairStepsTitle: "ลำดับการซ่อม",
     repairStep1: "ปิด FiveM ให้สนิท",
     repairStep2: "ตรวจแผน แล้วกดย้ายไฟล์ไปโฟลเดอร์สำรอง",
@@ -463,9 +514,36 @@ export const dictionaries: Record<Language, Copy> = {
     modsBody: "Put your mod files in the plugins folder, then open the launcher again.",
     reshadeTitle: "No ReShade preset yet",
     reshadeBody: "The launcher ships presets only, never ReShade itself.",
-    repairTitle: "Basic file repair",
+    repairTitle: "Repair game files",
     repairBody:
-      "The launcher moves broken files into a backup folder. Nothing is deleted, and the game folder is never touched.",
+      "Back up mismatched files, then install FiveM over this folder or let FiveM update. FiveM does not fetch missing files on a normal launch. Nothing is deleted, and the GTA V folder is never touched.",
+    gameFilesSection: "Game files",
+    gameRepairCheckFirst: "Check files first to see missing or changed files.",
+    gameRepairBackup: "Back up changed files",
+    gameRepairBackingUp: "Backing up...",
+    gameRepairStart: "Open FiveM",
+    gameRepairStarting: "Starting FiveM...",
+    gameRepairAfterBackup: "Next: install FiveM over this folder from fivem.net, then open FiveM and let it update.",
+    gameRepairStarted:
+      "FiveM is open. If it offers an update, let it finish. FiveM does not re-download missing files on a normal launch.",
+    gameRepairStepsTitle: "How to repair game files",
+    gameRepairStep1: "Close FiveM completely",
+    gameRepairStep2:
+      "Press Back up changed files. They move into the backup folder. Missing files need no backup.",
+    gameRepairStep3:
+      "Open fivem.net, download the FiveM installer, and install it over this folder. Keep the same folder.",
+    gameRepairStep4:
+      "Open FiveM. Wait until it finishes updating and reaches the menu, then close FiveM.",
+    gameRepairStep5:
+      "Press Check files again. If files still differ, verify GTA V in your game launcher.",
+    gameRepairReinstallHint:
+      "FiveM does not download missing files again when it is already up to date. To get official files back, run the FiveM installer over this folder (fivem.net) or let FiveM update, then check files again.",
+    gameRepairOpenSite: "Open fivem.net",
+    gameRepairGtaNote:
+      "The launcher never touches the GTA V folder. Steam: Properties → Installed Files → Verify integrity; Epic: Manage → Verify; Rockstar Launcher: Settings → Verify.",
+    cacheRepairTitle: "Cache repair from logs",
+    cacheRepairBody:
+      "Use when the log reports a stuck cache or broken download. Files move to backup, never deleted.",
     repairIdleTitle: "No repair plan yet",
     repairIdleBody: "Build a plan first to see which files would move into the backup folder.",
     repairPlan: "Build repair plan",
@@ -508,6 +586,8 @@ export const dictionaries: Record<Language, Copy> = {
       "The file reference list (manifest) was built for game build {manifest}, but this machine is build {game}. Update the manifest first.",
     preflightRepair: "Open repair",
     preflightContinue: "Connect anyway",
+    preflightFixSteps: "How to fix",
+    preflightBackup: "Back up changed files",
     repairStepsTitle: "Repair order",
     repairStep1: "Close FiveM completely",
     repairStep2: "Check the plan, then move the files to the backup folder",

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy as CopyIcon, ExternalLink, FolderOpen, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
+import { Check, Copy as CopyIcon, ExternalLink, FolderOpen, Play, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -22,6 +22,7 @@ import {
   type Diagnosis,
   type InstallView,
   type LogView,
+  type RepairFileOutcome,
   type RepairOutcome,
   type RepairPlan,
 } from "@/api";
@@ -30,8 +31,15 @@ import { cn } from "@/lib/utils";
 import type { Copy } from "@/i18n";
 
 const RESHADE_URL = "https://reshade.me/";
+const FIVEM_URL = "https://fivem.net/";
 
-type ErrorCode = "openFolder" | "openUrl" | "repairPlan" | "repairApply" | "setPath";
+type ErrorCode =
+  | "openFolder"
+  | "openUrl"
+  | "repairPlan"
+  | "repairApply"
+  | "repairStart"
+  | "setPath";
 
 const errorText = (code: ErrorCode, t: Copy) =>
   code === "openFolder"
@@ -40,9 +48,11 @@ const errorText = (code: ErrorCode, t: Copy) =>
       ? t.errOpenUrl
       : code === "repairPlan"
         ? t.errRepairPlan
-        : code === "setPath"
-          ? t.errSetPath
-          : t.errRepairApply;
+        : code === "repairStart"
+          ? t.errPlay
+          : code === "setPath"
+            ? t.errSetPath
+            : t.errRepairApply;
 
 export function SystemPage({
   t,
@@ -65,6 +75,12 @@ export function SystemPage({
   manifestNotice,
   onRefreshManifest,
   onInstallChange,
+  fileOutcome,
+  fileRepairBusy,
+  startingFiveM,
+  repairStarted,
+  onBackupFiles,
+  onStartFiveM,
   onFilesChanged,
 }: {
   t: Copy;
@@ -87,6 +103,12 @@ export function SystemPage({
   manifestNotice: { code: "updated" | "current" | "error"; build?: number | null; detail?: string } | null;
   onRefreshManifest: () => void;
   onInstallChange: (install: InstallView) => void;
+  fileOutcome: RepairFileOutcome | null;
+  fileRepairBusy: boolean;
+  startingFiveM: boolean;
+  repairStarted: boolean;
+  onBackupFiles: () => Promise<void>;
+  onStartFiveM: () => Promise<void>;
   onFilesChanged: () => void;
 }) {
   const [plan, setPlan] = useState<RepairPlan | null>(null);
@@ -188,6 +210,28 @@ export function SystemPage({
       });
     } finally {
       setApplying(false);
+    }
+  };
+
+  const backupFiles = async () => {
+    setError(null);
+    try {
+      await onBackupFiles();
+    } catch (cause) {
+      setError({
+        code: "repairApply",
+        detail: String(cause),
+        retry: () => void backupFiles(),
+      });
+    }
+  };
+
+  const startFiveM = async () => {
+    setError(null);
+    try {
+      await onStartFiveM();
+    } catch (cause) {
+      setError({ code: "repairStart", detail: String(cause), retry: () => void startFiveM() });
     }
   };
 
@@ -555,113 +599,308 @@ export function SystemPage({
               <h2 className="text-[13px] font-semibold tracking-[0.06em] uppercase">{t.repairTitle}</h2>
               <p className="mt-1 text-[12px] leading-snug text-foreground/65">{t.repairBody}</p>
 
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Button onClick={() => void buildPlan()} disabled={planning}>
-                  <Wrench />
-                  {planning ? t.repairPlanning : t.repairPlan}
-                </Button>
-                {plan && plan.actions.length > 0 && (
-                  <Button variant="outline" onClick={() => setConfirmOpen(true)}>
-                    {t.repairApply}
-                  </Button>
-                )}
-              </div>
+              <div className="mt-4 min-h-0 flex-1 overflow-y-auto border-t border-border pt-4">
+                <div className="flex flex-col gap-2">
+                  <h3 className="label">{t.gameFilesSection}</h3>
+                  {!report && !checking && !fileOutcome && !repairStarted ? (
+                    <p className="text-[12px] leading-snug text-foreground/60">{t.gameRepairCheckFirst}</p>
+                  ) : null}
+                  {report && problems === 0 ? (
+                    <p className="flex items-center gap-2 text-[13px] text-foreground/70">
+                      <ShieldCheck className="size-3.5 shrink-0 text-primary" />
+                      {t.allGood}
+                    </p>
+                  ) : null}
+                  {report && problems > 0 ? (
+                    <>
+                      <p className="font-display text-[24px] leading-none font-bold uppercase text-signal">
+                        {`${t.missing} ${report.missing.length} · ${t.changed} ${report.changed.length}`}
+                      </p>
+                      <ul className="flex max-h-[110px] flex-col gap-1 overflow-y-auto rounded-lg border border-border px-3 py-2">
+                        {report.missing.map((path) => (
+                          <li key={`missing-${path}`} className="flex items-center gap-2">
+                            <span className="label shrink-0 text-signal">{t.missing}</span>
+                            <span
+                              className="truncate font-mono text-[11px] text-foreground/65 select-text"
+                              title={path}
+                            >
+                              {path}
+                            </span>
+                          </li>
+                        ))}
+                        {report.changed.map((path) => (
+                          <li key={`changed-${path}`} className="flex items-center gap-2">
+                            <span className="label shrink-0 text-foreground/50">{t.changed}</span>
+                            <span
+                              className="truncate font-mono text-[11px] text-foreground/65 select-text"
+                              title={path}
+                            >
+                              {path}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : null}
+                  {report?.stale_manifest ? (
+                    <div className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2">
+                      <p className="min-w-0 text-[11.5px] leading-snug text-signal/90">
+                        {t.staleManifest
+                          .replace("{manifest}", String(report.manifest_build ?? "—"))
+                          .replace("{game}", String(installData?.default_build ?? "—"))}
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="rounded-lg"
+                        onClick={onRefreshManifest}
+                        disabled={manifestBusy}
+                      >
+                        <RefreshCw className={cn(manifestBusy && "animate-spin")} />
+                        {manifestBusy ? t.manifestRefreshing : t.manifestRefresh}
+                      </Button>
+                    </div>
+                  ) : null}
+                  {manifestNotice ? (
+                    <p
+                      className={cn(
+                        "text-[11.5px]",
+                        manifestNotice.code === "error" ? "text-signal/90" : "text-foreground/65",
+                      )}
+                      title={manifestNotice.detail}
+                    >
+                      {manifestNotice.code === "updated"
+                        ? t.manifestUpdated.replace("{build}", String(manifestNotice.build ?? "—"))
+                        : manifestNotice.code === "current"
+                          ? t.manifestCurrent
+                          : `${t.manifestFailed}${manifestNotice.detail ? `: ${describeError(manifestNotice.detail, t)}` : ""}`}
+                    </p>
+                  ) : null}
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-lg"
+                      onClick={onCheck}
+                      disabled={checking}
+                    >
+                      <RefreshCw className={cn(checking && "animate-spin")} />
+                      {checking ? t.checking : t.check}
+                    </Button>
+                    {report && report.changed.length > 0 ? (
+                      <Button
+                        size="sm"
+                        className="rounded-lg"
+                        onClick={() => void backupFiles()}
+                        disabled={fileRepairBusy}
+                      >
+                        <Wrench />
+                        {fileRepairBusy ? t.gameRepairBackingUp : t.gameRepairBackup}
+                      </Button>
+                    ) : null}
+                    <Button
+                      size="sm"
+                      variant={report && report.changed.length === 0 ? "primary" : "outline"}
+                      className="rounded-lg"
+                      onClick={() => void startFiveM()}
+                      disabled={startingFiveM || !installData}
+                    >
+                      <Play />
+                      {startingFiveM ? t.gameRepairStarting : t.gameRepairStart}
+                    </Button>
+                  </div>
+                  {fileOutcome ? (
+                    <div className="rounded-xl border border-border bg-card/40 px-3 py-2">
+                      <p className="text-[12px] font-medium text-foreground">
+                        {fileOutcome.moved.length === 1
+                          ? t.movedOne
+                          : t.moved.replace("{n}", String(fileOutcome.moved.length))}
+                      </p>
+                      <p className="mt-0.5 text-[11.5px] leading-snug text-foreground/65">
+                        {t.gameRepairAfterBackup}
+                      </p>
+                      <div className="mt-1.5 flex items-start gap-1">
+                        <p
+                          className="min-w-0 flex-1 break-all text-[11px] leading-relaxed text-foreground/60 select-text"
+                          title={fileOutcome.backup_dir}
+                        >
+                          {t.backupDir}: {fileOutcome.backup_dir}
+                        </p>
+                        <CopyButton
+                          value={fileOutcome.backup_dir}
+                          label={t.copyPath}
+                          done={t.copied}
+                        />
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-1.5 rounded-lg"
+                        onClick={() => void openPath(fileOutcome.backup_dir)}
+                      >
+                        <FolderOpen />
+                        {t.openFolder}
+                      </Button>
+                    </div>
+                  ) : null}
+                  {repairStarted ? (
+                    <p className="rounded-lg border border-border px-3 py-2 text-[11.5px] leading-snug text-foreground/70">
+                      {t.gameRepairStarted}
+                    </p>
+                  ) : null}
+                  {(report && (problems > 0 || report.stale_manifest)) || fileOutcome || repairStarted ? (
+                    <div className="mt-2 border-t border-border pt-3">
+                      <h3 className="label">{t.gameRepairStepsTitle}</h3>
+                      <p className="mt-1.5 text-[11.5px] leading-snug text-foreground/60">
+                        {t.gameRepairReinstallHint}
+                      </p>
+                      <ol className="mt-2 flex flex-col gap-1.5 text-[12px] leading-snug text-foreground/60">
+                        {[
+                          t.gameRepairStep1,
+                          t.gameRepairStep2,
+                          t.gameRepairStep3,
+                          t.gameRepairStep4,
+                          t.gameRepairStep5,
+                        ].map((step, index) => (
+                          <li key={step} className="flex gap-2">
+                            <span aria-hidden className="tabular text-foreground/35">
+                              {index + 1}
+                            </span>
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ol>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 rounded-lg"
+                        onClick={() => void openLink(FIVEM_URL)}
+                      >
+                        <ExternalLink />
+                        {t.gameRepairOpenSite}
+                      </Button>
+                      <p className="mt-2 text-[11px] leading-snug text-foreground/50">
+                        {t.gameRepairGtaNote}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
 
-              <div className="mt-5 min-h-0 flex-1 overflow-y-auto border-t border-border pt-4">
-                {!plan && !outcome && (
-                  <div className="flex h-full flex-col items-start gap-2 pt-2">
-                    <span className="flex items-center gap-2 text-[13px] text-foreground/55">
-                      <Wrench className="size-3.5 text-primary/70" />
-                      {t.repairIdleTitle}
-                    </span>
-                    <p className="max-w-[46ch] text-[12px] leading-snug text-foreground/60">
+                <div className="mt-5 border-t border-border pt-4">
+                  <h3 className="text-[13px] font-semibold tracking-[0.06em] uppercase">
+                    {t.cacheRepairTitle}
+                  </h3>
+                  <p className="mt-1 text-[12px] leading-snug text-foreground/65">{t.cacheRepairBody}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      className="rounded-lg"
+                      onClick={() => void buildPlan()}
+                      disabled={planning}
+                    >
+                      <Wrench />
+                      {planning ? t.repairPlanning : t.repairPlan}
+                    </Button>
+                    {plan && plan.actions.length > 0 && (
+                      <Button
+                        variant="outline"
+                        className="rounded-lg"
+                        onClick={() => setConfirmOpen(true)}
+                      >
+                        {t.repairApply}
+                      </Button>
+                    )}
+                  </div>
+
+                  {!plan && !outcome && (
+                    <p className="mt-3 max-w-[46ch] text-[12px] leading-snug text-foreground/60">
                       {t.repairIdleBody}
                     </p>
-                  </div>
-                )}
+                  )}
 
-                {plan && plan.actions.length === 0 && (
-                  <div className="flex h-full flex-col items-start gap-2 pt-2">
-                    <span className="flex items-center gap-2 text-[13px] text-foreground/70">
+                  {plan && plan.actions.length === 0 && (
+                    <p className="mt-3 flex items-center gap-2 text-[13px] text-foreground/70">
                       <ShieldCheck className="size-3.5 text-primary" />
                       {t.repairClean}
-                    </span>
-                  </div>
-                )}
+                    </p>
+                  )}
 
-                {plan && plan.actions.length > 0 && (
-                  <div className="flex h-full flex-col">
-                    <ul className="flex flex-col">
-                      {plan.actions.map((action) => (
-                        <li
-                          key={action.kind}
-                          className="flex flex-col gap-0.5 border-b border-border py-2.5 first:pt-0 last:border-0"
-                        >
-                          <span className="text-[12.5px] font-medium">
-                            {action.kind === "clear_cache" ? t.clearCache : t.moveFile}
-                          </span>
-                          <span
-                            className="truncate text-[11px] text-foreground/65"
-                            title={action.kind === "clear_cache" ? action.dirs.join(", ") : action.path}
+                  {plan && plan.actions.length > 0 && (
+                    <div className="mt-3 flex flex-col gap-3">
+                      <ul className="flex flex-col">
+                        {plan.actions.map((action) => (
+                          <li
+                            key={action.kind}
+                            className="flex flex-col gap-0.5 border-b border-border py-2 first:pt-0 last:border-0"
                           >
-                            {action.kind === "clear_cache"
-                              ? action.dirs.map((dir) => dir.split(/[\\/]/).slice(-2).join("/")).join(" · ")
-                              : action.path}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                            <span className="text-[12.5px] font-medium">
+                              {action.kind === "clear_cache" ? t.clearCache : t.moveFile}
+                            </span>
+                            <span
+                              className="truncate text-[11px] text-foreground/65"
+                              title={
+                                action.kind === "clear_cache" ? action.dirs.join(", ") : action.path
+                              }
+                            >
+                              {action.kind === "clear_cache"
+                                ? action.dirs
+                                    .map((dir) => dir.split(/[\\/]/).slice(-2).join("/"))
+                                    .join(" · ")
+                                : action.path}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <dl className="grid grid-cols-3 gap-x-8 gap-y-2 border-t border-border pt-3">
+                        <Field label={t.planActions} value={String(plan.actions.length)} />
+                        <Field
+                          label={t.planMoves}
+                          value={String(
+                            plan.actions.filter((action) => action.kind === "move_file").length,
+                          )}
+                        />
+                        <Field
+                          label={t.planCaches}
+                          value={String(
+                            plan.actions.filter((action) => action.kind === "clear_cache").length,
+                          )}
+                        />
+                      </dl>
+                      <div>
+                        <h4 className="label">{t.repairStepsTitle}</h4>
+                        <ol className="mt-2 flex flex-col gap-1.5 text-[12px] leading-snug text-foreground/60">
+                          {[t.repairStep1, t.repairStep2, t.repairStep3].map((step, index) => (
+                            <li key={step} className="flex gap-2">
+                              <span aria-hidden className="tabular text-foreground/35">
+                                {index + 1}
+                              </span>
+                              <span>{step}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    </div>
+                  )}
 
-                {outcome && (
-                  <div className="flex flex-col gap-1.5">
-                    <p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
-                      <span aria-hidden className="size-1.5 shrink-0 bg-primary" />
-                      {t.repairDone}
-                    </p>
-                    <p className="text-[11.5px] text-foreground/65">
-                      {outcome.moved.length === 1
-                        ? t.movedOne
-                        : t.moved.replace("{n}", String(outcome.moved.length))}
-                    </p>
-                    <p className="truncate text-[11px] text-foreground/60" title={outcome.backup_dir}>
-                      {t.backupDir}: {outcome.backup_dir}
-                    </p>
-                    <p className="mt-1 text-[11.5px] text-foreground/65">{t.repairStep3}</p>
-                  </div>
-                )}
-              </div>
-
-              {plan && plan.actions.length > 0 && (
-                <dl className="mt-4 grid shrink-0 grid-cols-3 gap-x-8 gap-y-2 border-t border-border pt-3">
-                  <Field label={t.planActions} value={String(plan.actions.length)} />
-                  <Field
-                    label={t.planMoves}
-                    value={String(plan.actions.filter((action) => action.kind === "move_file").length)}
-                  />
-                  <Field
-                    label={t.planCaches}
-                    value={String(plan.actions.filter((action) => action.kind === "clear_cache").length)}
-                  />
-                </dl>
-              )}
-
-              {plan && plan.actions.length > 0 && (
-                <div className="mt-auto shrink-0 border-t border-border pt-4">
-                  <h2 className="label">{t.repairStepsTitle}</h2>
-                  <ol className="mt-2 flex flex-col gap-1.5 text-[12px] leading-snug text-foreground/60">
-                    {[t.repairStep1, t.repairStep2, t.repairStep3].map((step, index) => (
-                      <li key={step} className="flex gap-2">
-                        <span aria-hidden className="tabular text-foreground/35">
-                          {index + 1}
-                        </span>
-                        <span>{step}</span>
-                      </li>
-                    ))}
-                  </ol>
+                  {outcome && (
+                    <div className="mt-3 flex flex-col gap-1.5">
+                      <p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+                        <span aria-hidden className="size-1.5 shrink-0 bg-primary" />
+                        {t.repairDone}
+                      </p>
+                      <p className="text-[11.5px] text-foreground/65">
+                        {outcome.moved.length === 1
+                          ? t.movedOne
+                          : t.moved.replace("{n}", String(outcome.moved.length))}
+                      </p>
+                      <p className="truncate text-[11px] text-foreground/60" title={outcome.backup_dir}>
+                        {t.backupDir}: {outcome.backup_dir}
+                      </p>
+                      <p className="mt-1 text-[11.5px] text-foreground/65">{t.repairStep3}</p>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </section>
 
             <aside className="px-5 py-6">
@@ -689,18 +928,18 @@ export function SystemPage({
                 </ul>
               )}
 
-              {(plan?.backup_dir || outcome?.backup_dir) && (
+              {(fileOutcome?.backup_dir || plan?.backup_dir || outcome?.backup_dir) && (
                 <div className="mt-4">
                   <h2 className="label">{t.backupDir}</h2>
                   <div className="mt-2 flex items-start gap-1">
                     <p
                       className="min-w-0 flex-1 break-all text-[11.5px] leading-relaxed text-foreground/65 select-text"
-                      title={plan?.backup_dir ?? outcome?.backup_dir}
+                      title={fileOutcome?.backup_dir ?? plan?.backup_dir ?? outcome?.backup_dir}
                     >
-                      {plan?.backup_dir ?? outcome?.backup_dir}
+                      {fileOutcome?.backup_dir ?? plan?.backup_dir ?? outcome?.backup_dir}
                     </p>
                     <CopyButton
-                      value={plan?.backup_dir ?? outcome?.backup_dir ?? ""}
+                      value={fileOutcome?.backup_dir ?? plan?.backup_dir ?? outcome?.backup_dir ?? ""}
                       label={t.copyPath}
                       done={t.copied}
                     />
@@ -713,7 +952,7 @@ export function SystemPage({
       </div>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent closeLabel={t.closeDialog}>
+        <DialogContent closeLabel={t.closeDialog} className="rounded-2xl shadow-xl">
           <DialogHeader>
             <DialogTitle>{t.repairConfirmTitle}</DialogTitle>
             <DialogDescription>{t.repairConfirmBody}</DialogDescription>
@@ -730,10 +969,15 @@ export function SystemPage({
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={applying}>
+            <Button
+              variant="outline"
+              className="rounded-lg"
+              onClick={() => setConfirmOpen(false)}
+              disabled={applying}
+            >
               {t.cancel}
             </Button>
-            <Button onClick={() => void applyPlan()} disabled={applying}>
+            <Button className="rounded-lg" onClick={() => void applyPlan()} disabled={applying}>
               {applying ? t.repairApplying : t.confirm}
             </Button>
           </DialogFooter>

@@ -23,6 +23,8 @@ const apiMock = vi.hoisted(() => ({
   completeSetup: vi.fn(),
   repairPlan: vi.fn(),
   repairApply: vi.fn(),
+  repairGameFiles: vi.fn(),
+  startFiveM: vi.fn(),
   openFolder: vi.fn(),
   openUrl: vi.fn(),
 }));
@@ -112,6 +114,11 @@ function setupApi(check: CheckReport) {
   });
   apiMock.checkFiles.mockResolvedValue(check);
   apiMock.play.mockResolvedValue("fivem://connect/test");
+  apiMock.repairGameFiles.mockResolvedValue({
+    moved: ["adhesive.dll"],
+    backup_dir: "C:/backup/1",
+  });
+  apiMock.startFiveM.mockResolvedValue(undefined);
 }
 
 async function openHome() {
@@ -133,7 +140,7 @@ async function checkThenBackHome(user: UserEvent) {
 }
 
 describe("pre-flight file warning", () => {
-  it("focuses Open repair for missing files, and Enter opens the repair tab", async () => {
+  it("focuses Open repair for missing files, and Enter opens repair", async () => {
     setupApi(report({ missing: ["adhesive.dll"] }));
     const user = userEvent.setup();
     const connect = await openHome();
@@ -143,8 +150,11 @@ describe("pre-flight file warning", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Game files need attention");
     expect(dialog).toHaveTextContent("Missing files: 1. Changed files: 0.");
-    const repair = screen.getByRole("button", { name: "Open repair" });
-    expect(repair).toHaveFocus();
+    expect(dialog).toHaveTextContent("How to fix");
+    expect(dialog).toHaveTextContent(/install it over this folder/i);
+    expect(dialog).not.toHaveTextContent(/download files/i);
+    const primary = screen.getByRole("button", { name: "Open repair" });
+    expect(primary).toHaveFocus();
 
     await user.keyboard("{Enter}");
 
@@ -154,6 +164,53 @@ describe("pre-flight file warning", () => {
         "true",
       ),
     );
+    expect(apiMock.startFiveM).not.toHaveBeenCalled();
+    expect(apiMock.repairGameFiles).not.toHaveBeenCalled();
+    expect(apiMock.play).not.toHaveBeenCalled();
+  });
+
+  it("backs up changed files from the warning and opens repair", async () => {
+    setupApi(report({ changed: ["bin/api.dll"] }));
+    const user = userEvent.setup();
+    const connect = await openHome();
+
+    await user.click(connect);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Missing files: 0. Changed files: 1.");
+    const primary = screen.getByRole("button", { name: "Back up changed files" });
+    expect(primary).toHaveFocus();
+
+    await user.click(primary);
+
+    await waitFor(() => expect(apiMock.repairGameFiles).toHaveBeenCalledTimes(1));
+    expect(apiMock.startFiveM).not.toHaveBeenCalled();
+    expect(apiMock.play).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Repair" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
+    );
+  });
+
+  it("opens the repair tab from Open repair without backing up files", async () => {
+    setupApi(report({ changed: ["bin/api.dll"] }));
+    const user = userEvent.setup();
+    const connect = await openHome();
+
+    await user.click(connect);
+    await screen.findByRole("dialog");
+    await user.click(screen.getByRole("button", { name: "Open repair" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "Repair" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
+    );
+    expect(apiMock.repairGameFiles).not.toHaveBeenCalled();
+    expect(apiMock.startFiveM).not.toHaveBeenCalled();
     expect(apiMock.play).not.toHaveBeenCalled();
   });
 
@@ -305,5 +362,35 @@ describe("pre-flight report reuse", () => {
     expect(dialog).toHaveTextContent("Missing files: 1. Changed files: 0.");
     expect(apiMock.checkFiles).toHaveBeenCalledTimes(1);
     expect(apiMock.play).not.toHaveBeenCalled();
+  });
+});
+
+describe("system repair flow", () => {
+  it("backs up changed files and starts FiveM from the Repair tab", async () => {
+    setupApi(report({ changed: ["bin/api.dll"] }));
+    const user = userEvent.setup();
+    await openHome();
+
+    await user.click(screen.getByRole("button", { name: /game files/i }));
+    await waitFor(() => expect(apiMock.checkFiles).toHaveBeenCalledTimes(1));
+    await user.click(await screen.findByRole("tab", { name: "Repair" }));
+
+    expect(screen.getByText(/Missing 0 · Changed 1/)).toBeInTheDocument();
+    expect(screen.getByText("How to repair game files")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Back up changed files" }));
+
+    await waitFor(() => expect(apiMock.repairGameFiles).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("1 file moved")).toBeInTheDocument();
+    expect(screen.getAllByText(/C:\/backup\/1/).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: "Open fivem.net" }));
+    expect(apiMock.openUrl).toHaveBeenCalledWith("https://fivem.net/");
+
+    await user.click(screen.getByRole("button", { name: "Open FiveM" }));
+    await waitFor(() => expect(apiMock.startFiveM).toHaveBeenCalledTimes(1));
+    expect(
+      await screen.findByText(/FiveM does not re-download missing files/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/download files/i)).not.toBeInTheDocument();
   });
 });

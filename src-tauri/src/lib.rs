@@ -170,7 +170,7 @@ async fn server_status() -> CommandResult<server::Status> {
 fn backup_dir() -> std::path::PathBuf {
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_secs())
+        .map(|elapsed| elapsed.as_millis())
         .unwrap_or(0);
     config::dir().join("backup").join(stamp.to_string())
 }
@@ -213,6 +213,33 @@ async fn repair_apply() -> CommandResult<repair::Outcome> {
     })
     .await
     .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn repair_game_files() -> CommandResult<repair::FileOutcome> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let install = install().ok_or_else(|| "FiveM install not found".to_string())?;
+        let manifest = manifest::load(&config::dir()).map_err(|error| error.to_string())?;
+        repair::backup_changed(&install, &manifest, &backup_dir()).map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+fn start_fivem() -> CommandResult<()> {
+    let install = install().ok_or_else(|| "FiveM install not found".to_string())?;
+    if !install.executable.is_file() {
+        return Err("FiveM file not found".to_string());
+    }
+    std::process::Command::new(&install.executable)
+        .current_dir(&install.root_dir)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -456,6 +483,8 @@ pub fn run() {
             complete_setup,
             repair_plan,
             repair_apply,
+            repair_game_files,
+            start_fivem,
             open_folder,
             open_url
         ])

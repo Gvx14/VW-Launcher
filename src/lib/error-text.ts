@@ -13,6 +13,7 @@ export function describeError(raw: string | undefined, t: Copy): string | undefi
   if (/manifest has no sha256 digest/i.test(text)) return t.errManifestDigest;
   if (/manifest/i.test(text)) return t.errManifest;
   if (/install not found/i.test(text)) return t.errInstallMissing;
+  if (/FiveM file not found/i.test(text)) return t.errPlay;
   if (/folder not found/i.test(text)) return t.errFolderMissing;
   if (/no logs found/i.test(text)) return t.errNoLog;
   if (/network error/i.test(text)) return t.errNetwork;

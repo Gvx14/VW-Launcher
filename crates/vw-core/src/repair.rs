@@ -5,6 +5,7 @@ use serde::Serialize;
 use crate::error::Result;
 use crate::fs_guard;
 use crate::install::Install;
+use crate::manifest::Manifest;
 
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -22,6 +23,12 @@ pub struct Plan {
 #[derive(Debug, Serialize)]
 pub struct Outcome {
     pub moved: Vec<PathBuf>,
+    pub backup_dir: PathBuf,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FileOutcome {
+    pub moved: Vec<String>,
     pub backup_dir: PathBuf,
 }
 
@@ -91,6 +98,11 @@ pub fn apply(install: &Install, plan: &Plan) -> Result<Outcome> {
 
 fn move_to_backup(install: &Install, path: PathBuf, backup_dir: &Path) -> Result<bool> {
     fs_guard::ensure_allowed(&install.app_dir, &path)?;
+    move_file(install, path, backup_dir)?;
+    Ok(true)
+}
+
+fn move_file(install: &Install, path: PathBuf, backup_dir: &Path) -> Result<PathBuf> {
     let relative = path
         .strip_prefix(&install.app_dir)
         .map_err(|_| crate::error::Error::PathNotAllowed(path.clone()))?;
@@ -99,7 +111,25 @@ fn move_to_backup(install: &Install, path: PathBuf, backup_dir: &Path) -> Result
         std::fs::create_dir_all(parent)?;
     }
     std::fs::rename(&path, &target)?;
-    Ok(true)
+    Ok(target)
+}
+
+/// Move files that differ from the manifest into the backup folder.
+/// Missing files are left alone: a normal FiveM launch does not fetch them again.
+/// The user must reinstall FiveM over the folder or let FiveM update.
+pub fn backup_changed(install: &Install, manifest: &Manifest, backup_dir: &Path) -> Result<FileOutcome> {
+    let report = manifest.check(install, false);
+    let mut moved = Vec::new();
+    for relative in report.changed {
+        let path = install.app_dir.join(&relative);
+        fs_guard::ensure_manifest_file_allowed(&install.app_dir, &path)?;
+        move_file(install, path, backup_dir)?;
+        moved.push(relative);
+    }
+    Ok(FileOutcome {
+        moved,
+        backup_dir: backup_dir.to_path_buf(),
+    })
 }
 
 #[cfg(test)]
@@ -128,5 +158,51 @@ mod tests {
         let install = install(&dir);
         let plan: Plan = plan(&install, &["cache_lock".to_string()], &dir.join("backup"));
         assert_eq!(plan.actions.len(), 1);
+    }
+
+    #[test]
+    fn moves_only_changed_manifest_files_to_backup() {
+        use super::backup_changed;
+        use crate::manifest::{Manifest, ManifestFile};
+
+        let dir = std::env::temp_dir().join(format!("vw-file-repair-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let app_dir = dir.join("FiveM.app");
+        std::fs::create_dir_all(app_dir.join("bin")).unwrap();
+        let install = install(&app_dir);
+
+        std::fs::write(app_dir.join("adhesive.dll"), b"broken").unwrap();
+        std::fs::write(app_dir.join("bin/good.dll"), b"12345").unwrap();
+        let manifest = Manifest {
+            schema: Manifest::SCHEMA,
+            game_build: Some(3258),
+            files: vec![
+                ManifestFile {
+                    path: "adhesive.dll".into(),
+                    size: 100,
+                    sha256: None,
+                },
+                ManifestFile {
+                    path: "bin/good.dll".into(),
+                    size: 5,
+                    sha256: None,
+                },
+                ManifestFile {
+                    path: "bin/missing.dll".into(),
+                    size: 7,
+                    sha256: None,
+                },
+            ],
+        };
+        let backup = dir.join("backup").join("1");
+
+        let outcome = backup_changed(&install, &manifest, &backup).unwrap();
+
+        assert_eq!(outcome.moved, vec!["adhesive.dll"]);
+        assert!(!app_dir.join("adhesive.dll").exists());
+        assert!(backup.join("adhesive.dll").exists());
+        assert!(app_dir.join("bin/good.dll").exists());
+        assert!(!backup.join("bin/good.dll").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

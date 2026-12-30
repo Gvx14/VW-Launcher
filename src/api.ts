@@ -110,6 +110,11 @@ export interface RepairOutcome {
   backup_dir: string;
 }
 
+export interface RepairFileOutcome {
+  moved: string[];
+  backup_dir: string;
+}
+
 export const api = {
   appVersion: () => invoke<string>("app_version"),
   installInfo: () => invoke<InstallView>("install_info"),
@@ -130,6 +135,8 @@ export const api = {
   completeSetup: () => invoke<void>("complete_setup"),
   repairPlan: () => invoke<RepairPlan>("repair_plan"),
   repairApply: () => invoke<RepairOutcome>("repair_apply"),
+  repairGameFiles: () => invoke<RepairFileOutcome>("repair_game_files"),
+  startFiveM: () => invoke<void>("start_fivem"),
   openFolder: (path: string) => invoke<void>("open_folder", { path }),
   openUrl: (url: string) => invoke<void>("open_url", { url }),
 };

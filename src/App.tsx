@@ -18,13 +18,14 @@ import {
 import { Home } from "@/pages/home";
 import { SetupPage } from "@/pages/setup";
 import { SystemPage } from "@/pages/system";
-import { api, type CheckReport, type Config, type Diagnosis, type InstallView, type LogView, type Status, type UpdateInfo, type UpdateProgress, type UpdateState } from "@/api";
+import { api, type CheckReport, type Config, type Diagnosis, type InstallView, type LogView, type RepairFileOutcome, type Status, type UpdateInfo, type UpdateProgress, type UpdateState } from "@/api";
 import { dictionaries, type Language } from "@/i18n";
 import { buildPresenceGrid, readSamples, recordSample } from "@/lib/presence";
 import { describeError } from "@/lib/error-text";
 import { buildReport } from "@/lib/report";
 import { copyText } from "@/components/ui/copy-button";
 
+const FIVEM_URL = "https://fivem.net/";
 const STATUS_POLL_MS = 15_000;
 const REPORT_FRESH_MS = 60_000;
 
@@ -69,6 +70,11 @@ export default function App() {
     build?: number | null;
     detail?: string;
   } | null>(null);
+  const [fileOutcome, setFileOutcome] = useState<RepairFileOutcome | null>(null);
+  const [fileRepairBusy, setFileRepairBusy] = useState(false);
+  const [startingFiveM, setStartingFiveM] = useState(false);
+  const [repairStarted, setRepairStarted] = useState(false);
+  const [preflightError, setPreflightError] = useState<string | null>(null);
   const [windowActive, setWindowActive] = useState(true);
 
   const t = dictionaries[language];
@@ -242,6 +248,7 @@ export default function App() {
       if (!result) result = fresh;
     }
     if (result && (result.missing.length + result.changed.length > 0 || result.stale_manifest)) {
+      setPreflightError(null);
       setPreflight(result);
       setPreflightOpen(true);
       return;
@@ -281,6 +288,7 @@ export default function App() {
   const check = async () => {
     setChecking(true);
     setNotice(null);
+    setRepairStarted(false);
     const run = api.checkFiles().then(
       (result) => {
         setReport(result);
@@ -323,6 +331,44 @@ export default function App() {
     else void check();
   };
 
+  const openRepair = () => {
+    setPreflightOpen(false);
+    setPreflightError(null);
+    setSystemTab("repair");
+    setPage("system");
+  };
+
+  const openFiveMSite = async () => {
+    setPreflightError(null);
+    try {
+      await api.openUrl(FIVEM_URL);
+    } catch (error) {
+      setPreflightError(String(error));
+    }
+  };
+
+  const runPreflightPrimary = async () => {
+    if (preflightBusy) return;
+    if (preflightProblems === 0) {
+      setPreflightOpen(false);
+      void refreshManifest(true);
+      return;
+    }
+    if (preflightChanged === 0) {
+      openRepair();
+      return;
+    }
+    setPreflightError(null);
+    try {
+      await backupGameFiles();
+      setPreflightOpen(false);
+      setSystemTab("repair");
+      setPage("system");
+    } catch (error) {
+      setPreflightError(String(error));
+    }
+  };
+
   useEffect(() => {
     let unlisten: (() => void) | null = null;
     let cancelled = false;
@@ -363,6 +409,31 @@ export default function App() {
       await api.updateInstall();
     } catch (error) {
       setUpdate({ status: "error", error: String(error) });
+    }
+  };
+
+  const backupGameFiles = async (): Promise<RepairFileOutcome> => {
+    setFileRepairBusy(true);
+    try {
+      const outcome = await api.repairGameFiles();
+      setFileOutcome(outcome);
+      setReport(null);
+      setReportAt(null);
+      setRepairStarted(false);
+      return outcome;
+    } finally {
+      setFileRepairBusy(false);
+    }
+  };
+
+  const startFiveM = async () => {
+    setStartingFiveM(true);
+    setNotice(null);
+    try {
+      await api.startFiveM();
+      setRepairStarted(true);
+    } finally {
+      setStartingFiveM(false);
     }
   };
 
@@ -420,6 +491,8 @@ export default function App() {
     update.status === "error" ? update.error.replace(/^update failed:\s*/i, "") : "";
 
   const preflightProblems = preflight ? preflight.missing.length + preflight.changed.length : 0;
+  const preflightChanged = preflight ? preflight.changed.length : 0;
+  const preflightBusy = fileRepairBusy;
   const preflightText = preflight
     ? [
         preflightProblems > 0
@@ -436,11 +509,28 @@ export default function App() {
         .filter(Boolean)
         .join(" ")
     : "";
+  const preflightSteps = [
+    t.gameRepairStep1,
+    preflightChanged > 0 ? t.gameRepairStep2 : null,
+    t.gameRepairStep3,
+    t.gameRepairStep4,
+    t.gameRepairStep5,
+  ].filter((step): step is string => step !== null);
+  const preflightPrimaryLabel = preflightBusy
+    ? t.gameRepairBackingUp
+    : preflightProblems === 0
+      ? t.manifestRefresh
+      : preflightChanged > 0
+        ? t.preflightBackup
+        : t.preflightRepair;
 
   const applyInstall = (next: InstallView) => {
     setInstall(next);
     setReport(null);
     setReportAt(null);
+    setFileOutcome(null);
+    setRepairStarted(false);
+    setPreflightError(null);
     void loadLog();
     void api.diagnose().then(setDiagnosis).catch(() => setDiagnosis(null));
   };
@@ -636,6 +726,14 @@ export default function App() {
               manifestNotice={manifestNotice}
               onRefreshManifest={() => void refreshManifest(true)}
               onInstallChange={applyInstall}
+              fileOutcome={fileOutcome}
+              fileRepairBusy={fileRepairBusy}
+              startingFiveM={startingFiveM}
+              repairStarted={repairStarted}
+              onBackupFiles={async () => {
+                await backupGameFiles();
+              }}
+              onStartFiveM={startFiveM}
               onFilesChanged={() => {
                 setReport(null);
                 setReportAt(null);
@@ -670,9 +768,15 @@ export default function App() {
           ) : null}
         </AnimatePresence>
 
-        <Dialog open={preflightOpen} onOpenChange={setPreflightOpen}>
+        <Dialog
+          open={preflightOpen}
+          onOpenChange={(open) => {
+            setPreflightOpen(open);
+            if (!open) setPreflightError(null);
+          }}
+        >
           <DialogContent
-            className="rounded-2xl shadow-xl"
+            className="rounded-2xl shadow-xl sm:max-w-lg"
             closeLabel={t.closeDialog}
             onOpenAutoFocus={(event) => {
               event.preventDefault();
@@ -684,25 +788,74 @@ export default function App() {
               <DialogDescription>{preflightText}</DialogDescription>
             </DialogHeader>
             {preflight && preflightProblems > 0 ? (
-              <ul className="flex flex-col gap-1 border border-border px-3 py-2">
-                {[...preflight.missing, ...preflight.changed].slice(0, 6).map((path) => (
-                  <li
-                    key={path}
-                    className="truncate font-mono text-[11px] text-foreground/65 select-text"
-                    title={path}
+              <>
+                <ul className="flex max-h-[104px] flex-col gap-1 overflow-y-auto rounded-lg border border-border px-3 py-2">
+                  {preflight.missing.map((path) => (
+                    <li key={`missing-${path}`} className="flex items-center gap-2">
+                      <span className="label shrink-0 text-signal">{t.missing}</span>
+                      <span
+                        className="truncate font-mono text-[11px] text-foreground/65 select-text"
+                        title={path}
+                      >
+                        {path}
+                      </span>
+                    </li>
+                  ))}
+                  {preflight.changed.map((path) => (
+                    <li key={`changed-${path}`} className="flex items-center gap-2">
+                      <span className="label shrink-0 text-foreground/50">{t.changed}</span>
+                      <span
+                        className="truncate font-mono text-[11px] text-foreground/65 select-text"
+                        title={path}
+                      >
+                        {path}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="rounded-xl border border-border bg-card/40 px-3 py-2.5">
+                  <p className="label">{t.preflightFixSteps}</p>
+                  <ol className="mt-2 flex flex-col gap-1 text-[11.5px] leading-snug text-foreground/65">
+                    {preflightSteps.map((step, index) => (
+                      <li key={step} className="flex gap-2">
+                        <span aria-hidden className="tabular shrink-0 text-foreground/35">
+                          {index + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="mt-2 text-[11px] leading-snug text-foreground/50">
+                    {t.gameRepairGtaNote}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2 rounded-lg"
+                    onClick={() => void openFiveMSite()}
                   >
-                    {path}
-                  </li>
-                ))}
-                {preflightProblems > 6 ? (
-                  <li className="text-[11px] text-foreground/55">+{preflightProblems - 6}</li>
-                ) : null}
-              </ul>
+                    {t.gameRepairOpenSite}
+                  </Button>
+                </div>
+              </>
             ) : null}
-            <DialogFooter>
+            {preflightError ? (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/30 px-3 py-2 text-[11.5px] leading-snug text-destructive"
+              >
+                {describeError(preflightError, t) ?? t.errSystem}
+              </div>
+            ) : null}
+            <DialogFooter className="flex-wrap">
               <Button variant="outline" className="rounded-lg" onClick={() => setPreflightOpen(false)}>
                 {t.cancel}
               </Button>
+              {preflightProblems > 0 && preflightChanged > 0 ? (
+                <Button variant="outline" className="rounded-lg" onClick={openRepair}>
+                  {t.preflightRepair}
+                </Button>
+              ) : null}
               <Button
                 variant="outline"
                 className="rounded-lg"
@@ -716,18 +869,10 @@ export default function App() {
               <Button
                 ref={preflightPrimaryRef}
                 className="rounded-lg"
-                onClick={() => {
-                  const hasProblems = preflightProblems > 0;
-                  setPreflightOpen(false);
-                  if (hasProblems) {
-                    setSystemTab("repair");
-                    setPage("system");
-                  } else {
-                    void refreshManifest(true);
-                  }
-                }}
+                disabled={preflightBusy}
+                onClick={() => void runPreflightPrimary()}
               >
-                {preflightProblems > 0 ? t.preflightRepair : t.manifestRefresh}
+                {preflightPrimaryLabel}
               </Button>
             </DialogFooter>
           </DialogContent>
