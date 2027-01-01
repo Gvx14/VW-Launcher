@@ -148,7 +148,16 @@ npm run release
 ```
 
 สคริปต์จะตรวจว่าเลขเวอร์ชันตรงกันทุกไฟล์, build ตัวติดตั้ง (ข้ามได้ด้วย `--skip-build`), สร้าง release `vX.Y.Z` ถ้ายังไม่มี, อัปโหลดไฟล์ติดตั้งและ `crates/vw-core/assets/manifest.json` (แนบ `manifest.json` เสมอ), แล้วตรวจ digest กับไฟล์ในเครื่อง
-ใช้ `GITHUB_TOKEN` หรือ git credential ของเครื่องได้เลย ใส่ release notes ได้ด้วย `-- --notes "..."`
+ใช้ `GITHUB_TOKEN` หรือ git credential ของเครื่องได้เลย
+
+release notes หลายบรรทัดบน Windows ให้เก็บข้อความไว้ในไฟล์แล้วส่งด้วย `--notes-file` (เพราะ shell ของ Windows ตัดข้อความที่มีบรรทัดใหม่ใน `--notes "..."` เหลือแค่บรรทัดแรก):
+
+```bash
+npm run release -- --notes-file release-notes.txt
+```
+
+หรือถ้าใช้ `--notes` บนบรรทัดเดียว ให้พิมพ์ `\n` แทนการขึ้นบรรทัดใหม่ได้ เช่น `-- --notes "VW Launcher 1.2.4\n\n- แก้ปุ่มเล่นค้าง"`
+ถ้ามี release ของเวอร์ชันนั้นอยู่แล้วและส่ง notes มาด้วย สคริปต์จะอัปเดตข้อความ release ให้ตรงกับที่ส่งมา
 
 ### วิธีสำรอง: หน้าเว็บ GitHub
 

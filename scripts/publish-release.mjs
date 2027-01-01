@@ -1,5 +1,5 @@
 // Build the installer and publish a GitHub release with the installer and manifest.json.
-// Usage: npm run release [-- --skip-build] [--notes "release notes"]
+// Usage: npm run release [-- --skip-build] [--notes "release notes"] [--notes-file notes.txt]
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -11,8 +11,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = "Gvx14/VW-Launcher";
 const args = process.argv.slice(2);
 const skipBuild = args.includes("--skip-build");
-const notesIndex = args.indexOf("--notes");
-const notes = notesIndex >= 0 ? args[notesIndex + 1] : null;
 
 function fail(message) {
   console.error(`Release failed: ${message}`);
@@ -22,6 +20,27 @@ function fail(message) {
 function read(path) {
   return readFileSync(join(root, path), "utf8");
 }
+
+// Windows shells split an argument that holds real newlines, so a file is the
+// reliable way to pass notes. On one line, a literal \n becomes a newline.
+function readNotes() {
+  const fileIndex = args.indexOf("--notes-file");
+  if (fileIndex >= 0) {
+    const file = args[fileIndex + 1];
+    if (!file) fail("--notes-file needs a path");
+    try {
+      return readFileSync(resolve(file), "utf8").replace(/\r\n/g, "\n").trimEnd();
+    } catch (error) {
+      fail(`cannot read notes file ${file}: ${error.message}`);
+    }
+  }
+  const notesIndex = args.indexOf("--notes");
+  if (notesIndex < 0) return null;
+  const text = args[notesIndex + 1];
+  return text ? text.replace(/\\n/g, "\n") : null;
+}
+
+const notes = readNotes();
 
 const pkg = JSON.parse(read("package.json"));
 const version = pkg.version;
@@ -178,6 +197,13 @@ async function main() {
         make_latest: "true",
       }),
     });
+  } else if (notes && notes !== release.body) {
+    release = await api(`/repos/${repo}/releases/${release.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body: notes }),
+    });
+    console.log("Updated release notes.");
   }
 
   await upload(
