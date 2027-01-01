@@ -159,10 +159,8 @@ fn run_diagnosis() -> CommandResult<diagnose::Diagnosis> {
 #[tauri::command]
 async fn server_status() -> CommandResult<server::Status> {
     let target = config::load().server.status_url;
-    tauri::async_runtime::spawn_blocking(move || match server::status(&target) {
-        Ok(status) => status,
-        Err(_) => server::offline(0),
-    })
+    let cache = config::dir().join("server_endpoint.json");
+    tauri::async_runtime::spawn_blocking(move || server::live_status(&target, &cache))
     .await
     .map_err(|error| error.to_string())
 }

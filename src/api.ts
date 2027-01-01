@@ -43,6 +43,7 @@ export interface Diagnosis {
 
 export interface Status {
   online: boolean;
+  starting: boolean;
   clients: number;
   max_clients: number;
   resources: number;

@@ -15,6 +15,8 @@ export interface Copy {
   play: string;
   joinLabel: string;
   offlineLabel: string;
+  startingLabel: string;
+  notListedLabel: string;
   bandsTitle: string;
   bandUnit: string;
   bandNight: string;
@@ -23,6 +25,10 @@ export interface Copy {
   bandEvening: string;
   playing: string;
   online: string;
+  starting: string;
+  startingHint: string;
+  notListed: string;
+  notListedHint: string;
   offline: string;
   checkFailed: string;
   offlineHint: string;
@@ -221,6 +227,8 @@ export const dictionaries: Record<Language, Copy> = {
     play: "เข้าเซิร์ฟเวอร์",
     joinLabel: "Connect",
     offlineLabel: "Offline",
+    startingLabel: "Starting...",
+    notListedLabel: "Not listed",
     bandsTitle: "ช่วงเวลาที่คนเล่น",
     bandUnit: "คน·ชม.",
     bandNight: "กลางคืน",
@@ -229,10 +237,16 @@ export const dictionaries: Record<Language, Copy> = {
     bandEvening: "เย็น",
     playing: "Starting FiveM...",
     online: "ออนไลน์",
+    starting: "กำลังเปิดเซิร์ฟเวอร์",
+    startingHint:
+      "เซิร์ฟเวอร์กำลังเปิด ยังไม่พร้อมเข้า ปุ่มจะเปิดเมื่อเซิร์ฟเวอร์พร้อม ระบบจะตรวจให้ทุก 5 วินาที",
+    notListed: "ยังไม่ขึ้นในรายการ",
+    notListedHint:
+      "เซิร์ฟเวอร์ตอบแล้วแต่ยังไม่ขึ้นในรายการ cfx.re ปุ่มจะเปิดเมื่อเซิร์ฟเวอร์ขึ้นรายการ ระบบจะตรวจให้ทุก 5 วินาที",
     offline: "ออฟไลน์",
     checkFailed: "ตรวจไม่สำเร็จ",
     offlineHint:
-      "เซิร์ฟเวอร์ยังไม่ตอบสนอง ปุ่มจะเปิดเมื่อเซิร์ฟเวอร์ออนไลน์ ระบบจะตรวจให้ทุก 15 วินาที",
+      "เซิร์ฟเวอร์ยังไม่ตอบสนอง ปุ่มจะเปิดเมื่อเซิร์ฟเวอร์ออนไลน์ ระบบจะตรวจให้ทุก 5 วินาที",
     players: "ผู้เล่น",
     capacity: "ความจุเซิร์ฟเวอร์",
     seatsLeft: "ที่นั่งว่าง",
@@ -242,7 +256,7 @@ export const dictionaries: Record<Language, Copy> = {
     joinCodeHint: "เปิด FiveM แล้วพิมพ์รหัสนี้ในช่องเชื่อมต่อ เพื่อเข้าเซิร์ฟเวอร์เอง",
     copyJoinCode: "คัดลอกรหัสเข้าเซิร์ฟเวอร์",
     checkFailedHint:
-      "ติดต่อเซิร์ฟเวอร์เพื่อตรวจสถานะไม่ได้ ระบบจะลองใหม่ทุก 15 วินาที",
+      "ติดต่อเซิร์ฟเวอร์เพื่อตรวจสถานะไม่ได้ ระบบจะลองใหม่ทุก 5 วินาที",
     build: "เวอร์ชันเกม",
     host: "โฮสต์",
     executable: "ไฟล์ FiveM",
@@ -450,6 +464,8 @@ export const dictionaries: Record<Language, Copy> = {
     play: "Join server",
     joinLabel: "Connect",
     offlineLabel: "Offline",
+    startingLabel: "Starting...",
+    notListedLabel: "Not listed",
     bandsTitle: "When people play",
     bandUnit: "player·hrs",
     bandNight: "Night",
@@ -458,10 +474,16 @@ export const dictionaries: Record<Language, Copy> = {
     bandEvening: "Evening",
     playing: "Starting FiveM...",
     online: "Online",
+    starting: "Starting",
+    startingHint:
+      "The server is starting and not ready yet. The button unlocks when it is ready; the launcher checks every 5 seconds.",
+    notListed: "Not listed",
+    notListedHint:
+      "The server answers but is not listed on Cfx.re yet. The button unlocks when the server is listed; the launcher checks every 5 seconds.",
     offline: "Offline",
     checkFailed: "Check failed",
     offlineHint:
-      "The server is not answering. The button unlocks when it comes online; the launcher checks every 15 seconds.",
+      "The server is not answering. The button unlocks when it comes online; the launcher checks every 5 seconds.",
     players: "Players",
     capacity: "Server capacity",
     seatsLeft: "seats left",
@@ -470,7 +492,7 @@ export const dictionaries: Record<Language, Copy> = {
     joinCode: "Join code",
     joinCodeHint: "Open FiveM and paste this code in the connect box to join by hand.",
     copyJoinCode: "Copy join code",
-    checkFailedHint: "The launcher could not read the server status. It retries every 15 seconds.",
+    checkFailedHint: "The launcher could not read the server status. It retries every 5 seconds.",
     build: "Game build",
     host: "Host",
     executable: "FiveM file",

@@ -27,6 +27,8 @@ import { copyText } from "@/components/ui/copy-button";
 
 const FIVEM_URL = "https://fivem.net/";
 const STATUS_POLL_MS = 15_000;
+const STATUS_POLL_FAST_MS = 5_000;
+const STARTING_LIMIT_MS = 120_000;
 const REPORT_FRESH_MS = 60_000;
 
 interface Notice {
@@ -43,6 +45,8 @@ export default function App() {
   const [config, setConfig] = useState<Config | null>(null);
   const [install, setInstall] = useState<InstallView | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [startingSince, setStartingSince] = useState<number | null>(null);
+  const [startingStale, setStartingStale] = useState(false);
   const [checkFailed, setCheckFailed] = useState(false);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [presence, setPresence] = useState(() => buildPresenceGrid(readSamples()));
@@ -129,7 +133,9 @@ export default function App() {
   }, []);
 
   // Poll only while the window is in use. When it comes back, fetch at once so
-  // the numbers are current before the next interval.
+  // the numbers are current before the next interval. While the server is not
+  // online (offline or starting), poll faster so the change shows sooner.
+  const statusPollMs = status?.online ? STATUS_POLL_MS : STATUS_POLL_FAST_MS;
   useEffect(() => {
     if (!windowActive) return;
     let active = true;
@@ -156,12 +162,12 @@ export default function App() {
       }
     };
     void poll();
-    const timer = setInterval(poll, STATUS_POLL_MS);
+    const timer = setInterval(poll, statusPollMs);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [windowActive]);
+  }, [windowActive, statusPollMs]);
 
   const refreshStatus = async () => {
     setRefreshing(true);
@@ -202,6 +208,27 @@ export default function App() {
   };
 
   const toggleLanguage = () => changeLanguage(language === "th" ? "en" : "th");
+
+  // The server can answer on its game port without ever being listed on
+  // Cfx.re. Show "Starting" only for a short time, then show the real state.
+  useEffect(() => {
+    if (!status?.starting) {
+      setStartingSince(null);
+      setStartingStale(false);
+      return;
+    }
+    if (startingSince === null) {
+      setStartingSince(Date.now());
+      return;
+    }
+    const remaining = STARTING_LIMIT_MS - (Date.now() - startingSince);
+    if (remaining <= 0) {
+      setStartingStale(true);
+      return;
+    }
+    const timer = setTimeout(() => setStartingStale(true), remaining);
+    return () => clearTimeout(timer);
+  }, [status?.starting, startingSince]);
 
   const updateBlocked = update.status === "available" || update.status === "downloading";
 
@@ -677,6 +704,7 @@ export default function App() {
               t={t}
               language={language}
               status={status}
+              startingStale={startingStale}
               checkFailed={checkFailed}
               config={config}
               report={report}

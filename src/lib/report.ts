@@ -43,7 +43,13 @@ export function buildReport({
   const time = (value: number) => new Date(value).toLocaleString(locale);
   const installData = install?.install ?? null;
   const findings = diagnosis?.findings ?? [];
-  const state = checkFailed ? t.checkFailed : status?.online ? t.online : t.offline;
+  const state = checkFailed
+    ? t.checkFailed
+    : status?.online
+      ? t.online
+      : status?.starting
+        ? t.starting
+        : t.offline;
 
   out.push(t.reportHeading);
   out.push(`${t.reportGenerated}: ${time(now)}`);

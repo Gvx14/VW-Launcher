@@ -20,6 +20,40 @@ import { dictionaries, type Copy, type Language } from "@/i18n";
 /** The Connect button keeps its English labels and hints in both languages. */
 const buttonCopy = dictionaries.en;
 
+/** Button skin per state: amber while the server boots, grey while blocked, ice when ready. */
+const TONES = {
+  amber: {
+    shimmer: "#fff3c4",
+    glow: "#e3b341",
+    background: "linear-gradient(160deg,#f3d27a,#e3b341 55%,#b07f1f)",
+    shadow:
+      "shadow-[0_3px_0_#8a6416,0_4px_4px_#3b2c0a4d,0_11px_21px_-8px_#e3b341cf]",
+    face: "bg-[linear-gradient(#f6dd93,#e9c257_50%,#c1912a_51%,#e1b94a)] text-ink shadow-[inset_0_1px_1px_#fff5cf,inset_0_-2px_4px_#a47a1e] text-shadow-[0_1px_1px_#fff0c3cc]",
+    stripes:
+      "bg-[repeating-linear-gradient(112deg,#7a5a1240_0_3px,#fff3c455_3px_4px,transparent_4px_7px)]",
+  },
+  grey: {
+    shimmer: "#f1f2f4",
+    glow: "#c4c8ce",
+    background: "linear-gradient(160deg,#a3a7ae,#74777e 55%,#4f5157)",
+    shadow:
+      "shadow-[0_3px_0_#3a3c41,0_4px_4px_#1415184d,0_11px_21px_-8px_#00000080]",
+    face: "bg-[linear-gradient(#8b8f96,#676a71_50%,#51545a_51%,#7a7e85)] text-paper shadow-[inset_0_1px_1px_#dfe1e4,inset_0_-2px_4px_#a9adb4] text-shadow-[0_1px_2px_#2c2e33c9]",
+    stripes:
+      "bg-[repeating-linear-gradient(112deg,#1c1d2040_0_3px,#e6e8ec55_3px_4px,transparent_4px_7px)]",
+  },
+  ice: {
+    shimmer: "#e8f7ff",
+    glow: "#88ccf1",
+    background: "linear-gradient(160deg,#b9e6fb,#88ccf1 55%,#4f9fd6)",
+    shadow:
+      "shadow-[0_3px_0_#3a7ea9,0_4px_4px_#0b2d454d,0_11px_21px_-8px_#88ccf1cf]",
+    face: "bg-[linear-gradient(#aee1f8,#88ccf1_50%,#4f9fd6_51%,#79c3ee)] text-ink shadow-[inset_0_1px_1px_#e6f6ff,inset_0_-2px_4px_#3f8fc4] text-shadow-[0_1px_1px_#e8f7ffcc]",
+    stripes:
+      "bg-[repeating-linear-gradient(112deg,#124b7040_0_3px,#e3f4ff55_3px_4px,transparent_4px_7px)]",
+  },
+};
+
 /** Thai weekday short names are long, so the rows use the standard abbreviations. */
 const THAI_DAYS = ["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."];
 
@@ -27,6 +61,7 @@ export function Home({
   t,
   language,
   status,
+  startingStale,
   checkFailed,
   config,
   report,
@@ -50,6 +85,7 @@ export function Home({
   t: Copy;
   language: Language;
   status: Status | null;
+  startingStale: boolean;
   checkFailed: boolean;
   config: Config | null;
   report: CheckReport | null;
@@ -82,6 +118,10 @@ export function Home({
   }, [windowActive]);
 
   const online = status?.online ?? false;
+  const starting = status?.starting ?? false;
+  const unlisted = starting && startingStale;
+  /** Yellow button while the server boots; grey for every other blocked state. */
+  const warming = starting && !unlisted;
   const clients = status?.clients ?? 0;
   const maxClients = status?.max_clients ?? 0;
   const seats = Math.max(0, maxClients - clients);
@@ -116,15 +156,24 @@ export function Home({
     ? t.checkFailed
     : online
       ? t.online
-      : t.offline;
+      : starting
+        ? unlisted
+          ? t.notListed
+          : t.starting
+        : t.offline;
   const hintText = updateBlocked
     ? buttonCopy.updateBlockedHint
-    : online
-      ? ""
-      : checkFailed
-        ? buttonCopy.checkFailedHint
-        : buttonCopy.offlineHint;
+    : starting
+      ? unlisted
+        ? buttonCopy.notListedHint
+        : buttonCopy.startingHint
+      : online
+        ? ""
+        : checkFailed
+          ? buttonCopy.checkFailedHint
+          : buttonCopy.offlineHint;
   const playBlocked = !online || updateBlocked;
+  const tone = warming ? TONES.amber : playBlocked ? TONES.grey : TONES.ice;
 
   const dayLabels = useMemo(() => {
     if (language === "th") return THAI_DAYS;
@@ -208,7 +257,11 @@ export function Home({
                       ? "bg-destructive"
                       : online
                         ? "bg-primary"
-                        : "bg-paper/45",
+                        : starting
+                          ? unlisted
+                            ? "bg-signal"
+                            : "animate-pulse bg-paper/70"
+                          : "bg-paper/45",
                   )}
                 />
                 <ThaiText className="font-semibold tracking-[0.12em] whitespace-nowrap text-paper uppercase">
@@ -244,13 +297,9 @@ export function Home({
               onClick={onPlay}
               disabled={joining || preflightChecking || playBlocked}
               aria-describedby={playBlocked ? "server-offline-hint" : undefined}
-              shimmerColor={playBlocked ? "#f1f2f4" : "#e8f7ff"}
-              glowColor={playBlocked ? "#c4c8ce" : "#88ccf1"}
-              background={
-                playBlocked
-                  ? "linear-gradient(160deg,#a3a7ae,#74777e 55%,#4f5157)"
-                  : "linear-gradient(160deg,#b9e6fb,#88ccf1 55%,#4f9fd6)"
-              }
+              shimmerColor={tone.shimmer}
+              glowColor={tone.glow}
+              background={tone.background}
               shimmerDuration="1.25s"
               borderRadius="10px"
               shimmerSize="2px"
@@ -258,27 +307,21 @@ export function Home({
                 "group isolate h-[88px] w-full max-w-full border-0 p-(--cut) font-display leading-none font-extrabold uppercase text-white disabled:cursor-default",
                 "transition-[scale,translate] duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary",
                 "motion-safe:enabled:hover:-translate-y-px motion-safe:enabled:active:scale-[.96] motion-reduce:transition-none motion-reduce:active:translate-y-0",
-                playBlocked
-                  ? "shadow-[0_3px_0_#3a3c41,0_4px_4px_#1415184d,0_11px_21px_-8px_#00000080]"
-                  : "shadow-[0_3px_0_#3a7ea9,0_4px_4px_#0b2d454d,0_11px_21px_-8px_#88ccf1cf]",
+                tone.shadow,
               )}
             >
               <span
                 className={cn(
                   "relative isolate z-10 flex size-full flex-col items-center justify-center gap-2 overflow-hidden rounded-[calc(var(--radius)-var(--cut))] px-6",
                   joining ? "text-[30px]" : "text-[46px]",
-                  playBlocked
-                    ? "bg-[linear-gradient(#8b8f96,#676a71_50%,#51545a_51%,#7a7e85)] text-paper shadow-[inset_0_1px_1px_#dfe1e4,inset_0_-2px_4px_#a9adb4] text-shadow-[0_1px_2px_#2c2e33c9]"
-                    : "bg-[linear-gradient(#aee1f8,#88ccf1_50%,#4f9fd6_51%,#79c3ee)] text-ink shadow-[inset_0_1px_1px_#e6f6ff,inset_0_-2px_4px_#3f8fc4] text-shadow-[0_1px_1px_#e8f7ffcc]",
+                  tone.face,
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
                     "pointer-events-none absolute inset-x-[5px] inset-y-1.5 rounded-lg [mask-image:linear-gradient(90deg,black,transparent_23%,transparent_77%,black)]",
-                    playBlocked
-                      ? "bg-[repeating-linear-gradient(112deg,#1c1d2040_0_3px,#e6e8ec55_3px_4px,transparent_4px_7px)]"
-                      : "bg-[repeating-linear-gradient(112deg,#124b7040_0_3px,#e3f4ff55_3px_4px,transparent_4px_7px)]",
+                    tone.stripes,
                   )}
                 />
                 <motion.span
@@ -317,7 +360,11 @@ export function Home({
                         ? buttonCopy.playing
                         : online
                           ? buttonCopy.joinLabel
-                          : buttonCopy.offlineLabel}
+                          : starting
+                            ? unlisted
+                              ? buttonCopy.notListedLabel
+                              : buttonCopy.startingLabel
+                            : buttonCopy.offlineLabel}
                     </span>
                   </span>
                   {hintText ? (

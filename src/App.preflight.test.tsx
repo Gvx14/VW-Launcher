@@ -92,6 +92,7 @@ function setupApi(check: CheckReport) {
   apiMock.diagnose.mockResolvedValue({ lines_inspected: 0, findings: [] });
   apiMock.status.mockResolvedValue({
     online: true,
+    starting: false,
     clients: 10,
     max_clients: 64,
     resources: 1,
