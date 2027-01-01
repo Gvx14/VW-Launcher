@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
 import bandPhoto from "@/assets/band-photo.webp";
 import { AppIntro } from "@/components/app-intro";
+import { ReleaseNotes, UpdateScreen } from "@/components/update-screen";
 import { PageDock, type Page } from "@/components/page-dock";
 import { WindowBar } from "@/components/window-bar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -36,7 +37,20 @@ interface Notice {
   detail?: string;
 }
 
-type Boot = "loading" | "setup" | "intro" | "app";
+type Boot = "loading" | "setup" | "intro" | "check" | "app";
+
+const VERSION_STORE_KEY = "vw-last-version";
+
+/** True when `a` is a newer dotted version than `b`. */
+function isNewerVersion(a: string, b: string): boolean {
+  const pa = a.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  const pb = b.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff > 0;
+  }
+  return false;
+}
 
 export default function App() {
   const [boot, setBoot] = useState<Boot>("loading");
@@ -67,6 +81,9 @@ export default function App() {
   const [version, setVersion] = useState("");
   const [reportCopied, setReportCopied] = useState(false);
   const [update, setUpdate] = useState<UpdateState>({ status: "idle" });
+  const [updateAlertOpen, setUpdateAlertOpen] = useState(false);
+  const [changelog, setChangelog] = useState<{ version: string; notes: string } | null>(null);
+  const changelogCheckedRef = useRef(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [manifestBusy, setManifestBusy] = useState(false);
   const [manifestNotice, setManifestNotice] = useState<{
@@ -307,13 +324,21 @@ export default function App() {
       ) {
         return;
       }
-      if (page !== "home" || joining || preflightChecking || !status?.online || updateBlocked) return;
+      if (
+        boot !== "app" ||
+        page !== "home" ||
+        joining ||
+        preflightChecking ||
+        !status?.online ||
+        updateBlocked
+      )
+        return;
       event.preventDefault();
       void join();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [page, joining, preflightChecking, status, join, updateBlocked]);
+  }, [boot, page, joining, preflightChecking, status, join, updateBlocked]);
 
   const check = async () => {
     setChecking(true);
@@ -444,13 +469,13 @@ export default function App() {
     };
   }, []);
 
-  const checkUpdate = async (silent = false) => {
+  const checkUpdate = async () => {
     setUpdate({ status: "checking" });
     try {
       const info = await api.updateCheck();
       setUpdate(info.available ? { status: "available", info } : { status: "up-to-date", info });
     } catch (error) {
-      setUpdate(silent ? { status: "idle" } : { status: "error", error: String(error) });
+      setUpdate({ status: "error", error: String(error) });
     }
   };
 
@@ -519,13 +544,55 @@ export default function App() {
     }
   };
 
-  // Check while the opening animation plays, so the result is ready when it ends.
+  // After the intro, check for a new version before the app opens.
   useEffect(() => {
-    if (boot !== "intro") return;
-    void checkUpdate(true);
+    if (boot !== "check") return;
+    void checkUpdate();
     void refreshManifest(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boot]);
+
+  // Leave the check screen as soon as the version check has an answer.
+  useEffect(() => {
+    if (boot !== "check") return;
+    if (
+      update.status === "up-to-date" ||
+      update.status === "available" ||
+      update.status === "error"
+    ) {
+      setBoot("app");
+    }
+  }, [boot, update.status]);
+
+  // Show the new-version alert as soon as the app opens with an update ready.
+  useEffect(() => {
+    if (boot === "app" && update.status === "available") setUpdateAlertOpen(true);
+    else if (update.status !== "available") setUpdateAlertOpen(false);
+  }, [boot, update.status]);
+
+  // After a self-update the version changes: show that release's notes once.
+  // Use only an up-to-date answer, because its notes belong to the running
+  // version; notes for an available update belong to a version not installed yet.
+  useEffect(() => {
+    if (boot !== "app" || !version || changelogCheckedRef.current) return;
+    if (update.status !== "up-to-date") return;
+    changelogCheckedRef.current = true;
+    let previous: string | null = null;
+    try {
+      previous = localStorage.getItem(VERSION_STORE_KEY);
+      localStorage.setItem(VERSION_STORE_KEY, version);
+    } catch {
+      return;
+    }
+    // Show the notes when the version is newer than the saved one. A first run
+    // with no saved version also shows them, so users coming from a build
+    // without the saved key (e.g. 1.2.4 to 1.2.5) still see what changed.
+    const upgraded = previous === null || (previous !== version && isNewerVersion(version, previous));
+    if (upgraded) {
+      const notes = update.info.notes.trim();
+      if (notes) setChangelog({ version, notes });
+    }
+  }, [boot, version, update]);
 
   const updatePercent =
     update.status === "downloading" && update.total > 0
@@ -576,6 +643,10 @@ export default function App() {
     t.gameRepairStep4,
     t.gameRepairStep5,
   ].filter((step): step is string => step !== null);
+  const updateAlertVersion =
+    update.status === "available" ? update.info.latest : "";
+  const updateAlertNotes =
+    update.status === "available" ? update.info.notes.trim() : "";
   const preflightPrimaryLabel = preflightBusy
     ? preflightProblems === 0
       ? t.manifestRefreshing
@@ -683,43 +754,16 @@ export default function App() {
           </div>
         ) : null}
 
-        {boot === "app" && update.status === "downloading" ? (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-6 backdrop-blur-sm">
-            <div className="w-full max-w-[480px] rounded-[14px] border border-border bg-card p-7 shadow-2xl">
-              <div className="flex items-center gap-2">
-                <span aria-hidden className="size-2 animate-pulse bg-primary" />
-                <p className="text-[15px] font-semibold tracking-[0.04em] uppercase">
-                  {update.stage === "installing"
-                    ? t.updateInstalling
-                    : update.stage === "verifying"
-                      ? t.updateVerifying
-                      : t.updateDownloading}
-                </p>
-              </div>
-              <div
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={update.stage === "downloading" ? updatePercent : undefined}
-                className="mt-4 h-2 w-full overflow-hidden rounded-full bg-foreground/10"
-              >
-                {update.stage !== "downloading" ? (
-                  <div className="h-full w-full animate-pulse bg-primary" />
-                ) : (
-                  <div
-                    className="h-full bg-primary transition-[width] duration-200"
-                    style={{ width: `${updatePercent}%` }}
-                  />
-                )}
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-3 text-[12.5px] text-foreground/60">
-                <span>{t.updateRestartHint}</span>
-                {update.stage === "downloading" && update.total > 0 ? (
-                  <span className="tabular shrink-0">{updatePercent}%</span>
-                ) : null}
-              </div>
-            </div>
+        {update.status === "downloading" ? (
+          <div className="absolute inset-0 z-[90] flex flex-col bg-background">
+            <UpdateScreen t={t} stage={update.stage} percent={updatePercent} />
           </div>
+        ) : null}
+
+        {boot === "check" ? (
+          <main className="flex min-h-0 flex-1 flex-col">
+            <UpdateScreen t={t} stage="checking" percent={0} />
+          </main>
         ) : null}
 
         {boot === "intro" || boot === "app" ? (
@@ -828,10 +872,74 @@ export default function App() {
               transition={{ duration: 0.55, ease: "easeOut" }}
               className="absolute inset-0 z-[100]"
             >
-              <AppIntro t={t} update={update} onDone={() => setBoot("app")} />
+              <AppIntro onDone={() => setBoot("check")} />
             </motion.div>
           ) : null}
         </AnimatePresence>
+
+        <Dialog open={updateAlertOpen} onOpenChange={setUpdateAlertOpen}>
+          <DialogContent
+            className="rounded-2xl shadow-xl sm:max-w-lg"
+            closeLabel={t.closeDialog}
+          >
+            <DialogHeader>
+              <DialogTitle>
+                {t.updateAvailable.replace("{version}", updateAlertVersion)}
+              </DialogTitle>
+              <DialogDescription>{t.updateAlertBody}</DialogDescription>
+            </DialogHeader>
+            {updateAlertNotes ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="label">{t.updateNotesTitle}</span>
+                <ReleaseNotes notes={updateAlertNotes} />
+              </div>
+            ) : null}
+            <DialogFooter>
+              <Button
+                variant="outline"
+                className="rounded-lg"
+                onClick={() => setUpdateAlertOpen(false)}
+              >
+                {t.updateLater}
+              </Button>
+              <Button
+                className="rounded-lg"
+                onClick={() => {
+                  if (update.status !== "available") return;
+                  setUpdateAlertOpen(false);
+                  void installUpdate(update.info);
+                }}
+              >
+                {t.updateNow}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog
+          open={changelog !== null}
+          onOpenChange={(open) => {
+            if (!open) setChangelog(null);
+          }}
+        >
+          <DialogContent
+            className="rounded-2xl shadow-xl sm:max-w-lg"
+            closeLabel={t.closeDialog}
+          >
+            <DialogHeader>
+              <DialogTitle>
+                {t.changelogTitle.replace("{version}", changelog?.version ?? version)}
+              </DialogTitle>
+              <DialogDescription>{t.updateNotesTitle}</DialogDescription>
+            </DialogHeader>
+            {changelog ? <ReleaseNotes notes={changelog.notes} /> : null}
+            <DialogFooter>
+              <Button className="rounded-lg" onClick={() => setChangelog(null)}>
+                {t.closeDialog}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Dialog
           open={preflightOpen}

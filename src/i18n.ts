@@ -199,6 +199,12 @@ export interface Copy {
   updateRestartHint: string;
   updateFailed: string;
   updateBlockedHint: string;
+  updateCheckTitle: string;
+  updateCheckHint: string;
+  updateAlertBody: string;
+  updateNotesTitle: string;
+  updateLater: string;
+  changelogTitle: string;
   setupTitle: string;
   setupHint: string;
   setupMissingHint: string;
@@ -427,6 +433,13 @@ export const dictionaries: Record<Language, Copy> = {
     updateRestartHint: "launcher จะปิดและเปิดใหม่เมื่อติดตั้งเสร็จ",
     updateFailed: "อัปเดตไม่สำเร็จ",
     updateBlockedHint: "มีอัปเดตใหม่ ต้องอัปเดตก่อนจึงจะเข้าเซิร์ฟเวอร์ได้",
+    updateCheckTitle: "กำลังตรวจอัปเดต",
+    updateCheckHint: "กำลังดูเวอร์ชันล่าสุดจาก GitHub",
+    updateAlertBody:
+      "มี launcher เวอร์ชันใหม่ ต้องอัปเดตก่อนจึงจะเข้าเซิร์ฟเวอร์ได้",
+    updateNotesTitle: "มีอะไรใหม่",
+    updateLater: "ไว้ก่อน",
+    changelogTitle: "อัปเดตเป็นเวอร์ชัน {version} แล้ว",
     setupTitle: "ตั้งค่าเริ่มต้น",
     setupHint: "ตรวจโฟลเดอร์อีกครั้ง แล้วเลือกธีมและภาษา หลังจากนั้นแอปจะเปิดหน้าแรก",
     setupMissingHint:
@@ -664,6 +677,13 @@ export const dictionaries: Record<Language, Copy> = {
     updateRestartHint: "The launcher will close and reopen when install finishes.",
     updateFailed: "Update failed",
     updateBlockedHint: "An update is available. Update first to join the server.",
+    updateCheckTitle: "Checking for updates",
+    updateCheckHint: "Reading the latest version from GitHub",
+    updateAlertBody:
+      "A newer launcher version is ready. Update first to join the server.",
+    updateNotesTitle: "What's new",
+    updateLater: "Later",
+    changelogTitle: "Updated to version {version}",
     setupTitle: "First-time setup",
     setupHint: "Confirm the folders again, then pick a theme and language. The app opens Home after this.",
     setupMissingHint:
