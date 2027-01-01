@@ -18,7 +18,7 @@ import {
 import { Home } from "@/pages/home";
 import { SetupPage } from "@/pages/setup";
 import { SystemPage } from "@/pages/system";
-import { api, type CheckReport, type Config, type Diagnosis, type InstallView, type LogView, type RepairFileOutcome, type Status, type UpdateInfo, type UpdateProgress, type UpdateState } from "@/api";
+import { api, type CheckReport, type Config, type Diagnosis, type InstallView, type LogView, type ManifestRefresh, type RepairFileOutcome, type Status, type UpdateInfo, type UpdateProgress, type UpdateState } from "@/api";
 import { dictionaries, type Language } from "@/i18n";
 import { buildPresenceGrid, readSamples, recordSample } from "@/lib/presence";
 import { describeError } from "@/lib/error-text";
@@ -79,6 +79,7 @@ export default function App() {
   const [startingFiveM, setStartingFiveM] = useState(false);
   const [repairStarted, setRepairStarted] = useState(false);
   const [preflightError, setPreflightError] = useState<string | null>(null);
+  const [preflightStaleGaveUp, setPreflightStaleGaveUp] = useState(false);
   const [windowActive, setWindowActive] = useState(true);
 
   const t = dictionaries[language];
@@ -276,6 +277,8 @@ export default function App() {
     }
     if (result && (result.missing.length + result.changed.length > 0 || result.stale_manifest)) {
       setPreflightError(null);
+      setManifestNotice(null);
+      setPreflightStaleGaveUp(false);
       setPreflight(result);
       setPreflightOpen(true);
       return;
@@ -376,9 +379,30 @@ export default function App() {
 
   const runPreflightPrimary = async () => {
     if (preflightBusy) return;
-    if (preflightProblems === 0) {
+    if (preflightStaleGaveUpNow) {
       setPreflightOpen(false);
-      void refreshManifest(true);
+      void launchFiveM();
+      return;
+    }
+    if (preflightProblems === 0) {
+      // Stale manifest: refresh, re-check, and say what happened in the dialog.
+      setPreflightError(null);
+      const refreshed = await refreshManifest(true, false);
+      if (!refreshed) {
+        setPreflightError(t.manifestFailed);
+        return;
+      }
+      const next = await api.checkFiles(false).catch(() => null);
+      if (next) {
+        setReport(next);
+        setReportAt(Date.now());
+        setPreflight(next);
+        if (!next.stale_manifest && next.missing.length + next.changed.length === 0) {
+          setPreflightOpen(false);
+          return;
+        }
+      }
+      setPreflightStaleGaveUp(true);
       return;
     }
     if (preflightChanged === 0) {
@@ -464,7 +488,10 @@ export default function App() {
     }
   };
 
-  const refreshManifest = async (manual = false) => {
+  const refreshManifest = async (
+    manual = false,
+    recheck = true,
+  ): Promise<ManifestRefresh | null> => {
     if (manual) {
       setManifestBusy(true);
       setManifestNotice(null);
@@ -474,15 +501,19 @@ export default function App() {
       if (result.updated) {
         setReport(null);
         setReportAt(null);
-        if (manual) void check();
+        if (manual && recheck) void check();
       }
       if (manual) {
         setManifestNotice(
-          result.updated ? { code: "updated", build: result.build } : { code: "current" },
+          result.updated
+            ? { code: "updated", build: result.build }
+            : { code: "current", build: result.build },
         );
       }
+      return result;
     } catch (error) {
       if (manual) setManifestNotice({ code: "error", detail: String(error) });
+      return null;
     } finally {
       if (manual) setManifestBusy(false);
     }
@@ -519,7 +550,9 @@ export default function App() {
 
   const preflightProblems = preflight ? preflight.missing.length + preflight.changed.length : 0;
   const preflightChanged = preflight ? preflight.changed.length : 0;
-  const preflightBusy = fileRepairBusy;
+  const preflightBusy = fileRepairBusy || manifestBusy;
+  /** Stale only, and the release manifest is still for another build. */
+  const preflightStaleGaveUpNow = preflightProblems === 0 && preflightStaleGaveUp;
   const preflightText = preflight
     ? [
         preflightProblems > 0
@@ -544,12 +577,16 @@ export default function App() {
     t.gameRepairStep5,
   ].filter((step): step is string => step !== null);
   const preflightPrimaryLabel = preflightBusy
-    ? t.gameRepairBackingUp
-    : preflightProblems === 0
-      ? t.manifestRefresh
-      : preflightChanged > 0
-        ? t.preflightBackup
-        : t.preflightRepair;
+    ? preflightProblems === 0
+      ? t.manifestRefreshing
+      : t.gameRepairBackingUp
+    : preflightStaleGaveUpNow
+      ? t.preflightContinue
+      : preflightProblems === 0
+        ? t.manifestRefresh
+        : preflightChanged > 0
+          ? t.preflightBackup
+          : t.preflightRepair;
 
   const applyInstall = (next: InstallView) => {
     setInstall(next);
@@ -800,7 +837,10 @@ export default function App() {
           open={preflightOpen}
           onOpenChange={(open) => {
             setPreflightOpen(open);
-            if (!open) setPreflightError(null);
+            if (!open) {
+              setPreflightError(null);
+              setPreflightStaleGaveUp(false);
+            }
           }}
         >
           <DialogContent
@@ -867,6 +907,13 @@ export default function App() {
                 </div>
               </>
             ) : null}
+            {preflightStaleGaveUpNow && preflight ? (
+              <p className="rounded-lg border border-border px-3 py-2 text-[11.5px] leading-snug text-foreground/70">
+                {t.preflightManifestOlder
+                  .replace("{manifest}", String(preflight.manifest_build ?? "—"))
+                  .replace("{game}", String(install?.install?.default_build ?? "—"))}
+              </p>
+            ) : null}
             {preflightError ? (
               <div
                 role="alert"
@@ -884,16 +931,18 @@ export default function App() {
                   {t.preflightRepair}
                 </Button>
               ) : null}
-              <Button
-                variant="outline"
-                className="rounded-lg"
-                onClick={() => {
-                  setPreflightOpen(false);
-                  void launchFiveM();
-                }}
-              >
-                {t.preflightContinue}
-              </Button>
+              {!preflightStaleGaveUpNow ? (
+                <Button
+                  variant="outline"
+                  className="rounded-lg"
+                  onClick={() => {
+                    setPreflightOpen(false);
+                    void launchFiveM();
+                  }}
+                >
+                  {t.preflightContinue}
+                </Button>
+              ) : null}
               <Button
                 ref={preflightPrimaryRef}
                 className="rounded-lg"

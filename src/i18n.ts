@@ -142,6 +142,7 @@ export interface Copy {
   preflightTitle: string;
   preflightProblems: string;
   preflightStale: string;
+  preflightManifestOlder: string;
   preflightRepair: string;
   preflightContinue: string;
   preflightFixSteps: string;
@@ -371,6 +372,8 @@ export const dictionaries: Record<Language, Copy> = {
       "พบไฟล์ขาด {missing} ไฟล์ และไฟล์ไม่ตรง {changed} ไฟล์ ถ้าเข้าเกมตอนนี้อาจเชื่อมต่อไม่สำเร็จ",
     preflightStale:
       "รายการอ้างอิงไฟล์ (manifest) ทำจากเกม build {manifest} แต่เครื่องนี้เป็น build {game} ควรอัปเดต manifest ก่อน",
+    preflightManifestOlder:
+      "manifest ล่าสุดจาก release ยังเป็น build {manifest} แต่เครื่องนี้เป็น build {game} จึงยังมี manifest ของ build นี้ไม่ได้ อัปเดต manifest แล้วไม่เปลี่ยนผลตรวจ กดเข้าเกมต่อหรือปิดได้เลย",
     preflightRepair: "ไปหน้าซ่อม",
     preflightContinue: "เข้าเกมต่อ",
     preflightFixSteps: "วิธีซ่อม",
@@ -606,6 +609,8 @@ export const dictionaries: Record<Language, Copy> = {
       "Missing files: {missing}. Changed files: {changed}. Joining now may fail.",
     preflightStale:
       "The file reference list (manifest) was built for game build {manifest}, but this machine is build {game}. Update the manifest first.",
+    preflightManifestOlder:
+      "The newest manifest in the release is still build {manifest}, but this machine is build {game}, so no manifest for this build exists yet. Updating does not change the check. Press Connect anyway or close.",
     preflightRepair: "Open repair",
     preflightContinue: "Connect anyway",
     preflightFixSteps: "How to fix",

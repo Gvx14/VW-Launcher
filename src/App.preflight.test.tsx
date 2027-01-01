@@ -249,10 +249,59 @@ describe("pre-flight file warning", () => {
     const update = screen.getByRole("button", { name: "Update manifest" });
     expect(update).toHaveFocus();
 
+    // The release manifest is still for build 3258, so the check stays stale.
     await user.keyboard("{Enter}");
 
     await waitFor(() => expect(apiMock.refreshManifest).toHaveBeenLastCalledWith(true));
+    expect(
+      await screen.findByText(/newest manifest in the release is still build 3258/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update manifest" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Connect anyway" })).toHaveLength(1);
+    expect(apiMock.play).not.toHaveBeenCalled();
+    expect(apiMock.checkFiles).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole("button", { name: "Connect anyway" }));
+    await waitFor(() => expect(apiMock.play).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("closes the warning when the updated manifest matches the game build", async () => {
+    setupApi(report({ stale_manifest: true }));
+    apiMock.refreshManifest.mockResolvedValue({
+      updated: true,
+      source: "downloaded",
+      build: 3407,
+      files: 418,
+    });
+    apiMock.checkFiles
+      .mockResolvedValueOnce(report({ stale_manifest: true }))
+      .mockResolvedValueOnce(report({ manifest_build: 3407 }));
+    const user = userEvent.setup();
+    const connect = await openHome();
+
+    await user.click(connect);
+    await screen.findByRole("dialog");
+    await user.click(screen.getByRole("button", { name: "Update manifest" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(apiMock.checkFiles).toHaveBeenCalledTimes(2);
+    expect(apiMock.play).not.toHaveBeenCalled();
+  });
+
+  it("keeps the warning open with an error when the manifest refresh fails", async () => {
+    setupApi(report({ stale_manifest: true }));
+    apiMock.refreshManifest.mockRejectedValue(new Error("network down"));
+    const user = userEvent.setup();
+    const connect = await openHome();
+
+    await user.click(connect);
+    await screen.findByRole("dialog");
+    await user.click(screen.getByRole("button", { name: "Update manifest" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Update manifest" })).toBeInTheDocument();
     expect(apiMock.play).not.toHaveBeenCalled();
   });
 
