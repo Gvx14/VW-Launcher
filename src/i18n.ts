@@ -204,6 +204,10 @@ export interface Copy {
   updateAlertBody: string;
   updateNotesTitle: string;
   updateLater: string;
+  updateSkip: string;
+  updateCheckError: string;
+  updateRolledBack: string;
+  updateExitCode: string;
   changelogTitle: string;
   setupTitle: string;
   setupHint: string;
@@ -439,6 +443,11 @@ export const dictionaries: Record<Language, Copy> = {
       "มี launcher เวอร์ชันใหม่ ต้องอัปเดตก่อนจึงจะเข้าเซิร์ฟเวอร์ได้",
     updateNotesTitle: "มีอะไรใหม่",
     updateLater: "ไว้ก่อน",
+    updateSkip: "ข้ามไปก่อน",
+    updateCheckError: "ตรวจอัปเดตไม่สำเร็จ ลองใหม่อีกครั้งหรือข้ามไปก่อน",
+    updateRolledBack:
+      "ติดตั้งเวอร์ชัน {version} ไม่สำเร็จ launcher จึงกลับมาใช้เวอร์ชันเดิม ลองอัปเดตอีกครั้งได้",
+    updateExitCode: "รหัสจากตัวติดตั้ง: {n}",
     changelogTitle: "อัปเดตเป็นเวอร์ชัน {version} แล้ว",
     setupTitle: "ตั้งค่าเริ่มต้น",
     setupHint: "ตรวจโฟลเดอร์อีกครั้ง แล้วเลือกธีมและภาษา หลังจากนั้นแอปจะเปิดหน้าแรก",
@@ -683,6 +692,11 @@ export const dictionaries: Record<Language, Copy> = {
       "A newer launcher version is ready. Update first to join the server.",
     updateNotesTitle: "What's new",
     updateLater: "Later",
+    updateSkip: "Skip for now",
+    updateCheckError: "The update check failed. Try again or skip for now.",
+    updateRolledBack:
+      "Installing version {version} failed, so the launcher went back to its previous version. You can try the update again.",
+    updateExitCode: "Installer exit code: {n}",
     changelogTitle: "Updated to version {version}",
     setupTitle: "First-time setup",
     setupHint: "Confirm the folders again, then pick a theme and language. The app opens Home after this.",

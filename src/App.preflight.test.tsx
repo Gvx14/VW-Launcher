@@ -18,6 +18,8 @@ const apiMock = vi.hoisted(() => ({
   status: vi.fn(),
   updateCheck: vi.fn(),
   updateInstall: vi.fn(),
+  updateFailure: vi.fn(),
+  clearUpdateFailure: vi.fn(),
   settings: vi.fn(),
   setLanguage: vi.fn(),
   completeSetup: vi.fn(),
@@ -88,6 +90,8 @@ function setupApi(check: CheckReport) {
     },
   });
   apiMock.appVersion.mockResolvedValue("1.1.0");
+  apiMock.updateFailure.mockResolvedValue(null);
+  apiMock.clearUpdateFailure.mockResolvedValue(undefined);
   apiMock.readLog.mockResolvedValue(null);
   apiMock.diagnose.mockResolvedValue({ lines_inspected: 0, findings: [] });
   apiMock.status.mockResolvedValue({

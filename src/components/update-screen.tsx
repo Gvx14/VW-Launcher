@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { LoaderCircle } from "lucide-react";
 import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
+import { Button } from "@/components/ui/button";
 import mark from "@/assets/logo-mark.png";
 import type { Copy } from "@/i18n";
 
@@ -27,21 +28,31 @@ export function UpdateScreen({
   t,
   stage,
   percent,
+  error,
+  onRetry,
+  onSkip,
 }: {
   t: Copy;
   stage: UpdateScreenStage;
   percent: number;
+  /** Update check error text shown on the startup screen. */
+  error?: string | null;
+  onRetry?: () => void;
+  onSkip?: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const checking = stage === "checking";
-  const title = checking
-    ? t.updateCheckTitle
-    : stage === "installing"
-      ? t.updateInstalling
-      : stage === "verifying"
-        ? t.updateVerifying
-        : t.updateDownloading;
-  const hint = checking ? t.updateCheckHint : t.updateRestartHint;
+  const failed = checking && Boolean(error);
+  const title = failed
+    ? t.updateFailed
+    : checking
+      ? t.updateCheckTitle
+      : stage === "installing"
+        ? t.updateInstalling
+        : stage === "verifying"
+          ? t.updateVerifying
+          : t.updateDownloading;
+  const hint = failed ? t.updateCheckError : checking ? t.updateCheckHint : t.updateRestartHint;
 
   const spin = reduceMotion
     ? undefined
@@ -106,13 +117,33 @@ export function UpdateScreen({
 
         <div>
           <p className="flex items-center justify-center gap-2 font-display text-[20px] leading-none font-bold tracking-[0.06em] uppercase">
-            {checking ? (
+            {checking && !failed ? (
               <LoaderCircle className="size-4 animate-spin text-primary motion-reduce:hidden" />
             ) : null}
             {title}
           </p>
           <p className="mt-2 text-[12.5px] leading-snug text-foreground/60">{hint}</p>
+          {failed ? (
+            <p className="mt-2 max-w-[380px] text-[11.5px] leading-snug break-words text-destructive">
+              {error}
+            </p>
+          ) : null}
         </div>
+
+        {onSkip || (failed && onRetry) ? (
+          <div className="flex items-center justify-center gap-2">
+            {onSkip ? (
+              <Button variant="outline" size="sm" className="rounded-lg" onClick={onSkip}>
+                {t.updateSkip}
+              </Button>
+            ) : null}
+            {failed && onRetry ? (
+              <Button size="sm" className="rounded-lg" onClick={onRetry}>
+                {t.retry}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
 
         {!checking ? (
           <div className="w-full max-w-[360px]">

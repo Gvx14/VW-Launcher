@@ -83,6 +83,11 @@ export interface UpdateProgress {
   total: number;
 }
 
+export interface UpdateFailure {
+  version: string;
+  code: number;
+}
+
 export type UpdateState =
   | { status: "idle" }
   | { status: "checking" }
@@ -131,6 +136,8 @@ export const api = {
   status: () => invoke<Status>("server_status"),
   updateCheck: () => invoke<UpdateInfo>("update_check"),
   updateInstall: () => invoke<void>("update_install"),
+  updateFailure: () => invoke<UpdateFailure | null>("update_failure"),
+  clearUpdateFailure: () => invoke<void>("clear_update_failure"),
   settings: () => invoke<Config>("get_settings"),
   setLanguage: (language: "th" | "en") => invoke<void>("set_language", { language }),
   completeSetup: () => invoke<void>("complete_setup"),

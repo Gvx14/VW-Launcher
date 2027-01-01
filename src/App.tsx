@@ -19,7 +19,7 @@ import {
 import { Home } from "@/pages/home";
 import { SetupPage } from "@/pages/setup";
 import { SystemPage } from "@/pages/system";
-import { api, type CheckReport, type Config, type Diagnosis, type InstallView, type LogView, type ManifestRefresh, type RepairFileOutcome, type Status, type UpdateInfo, type UpdateProgress, type UpdateState } from "@/api";
+import { api, type CheckReport, type Config, type Diagnosis, type InstallView, type LogView, type ManifestRefresh, type RepairFileOutcome, type Status, type UpdateFailure, type UpdateInfo, type UpdateProgress, type UpdateState } from "@/api";
 import { dictionaries, type Language } from "@/i18n";
 import { buildPresenceGrid, readSamples, recordSample } from "@/lib/presence";
 import { describeError } from "@/lib/error-text";
@@ -82,6 +82,7 @@ export default function App() {
   const [reportCopied, setReportCopied] = useState(false);
   const [update, setUpdate] = useState<UpdateState>({ status: "idle" });
   const [updateAlertOpen, setUpdateAlertOpen] = useState(false);
+  const [updateFailure, setUpdateFailure] = useState<UpdateFailure | null>(null);
   const [changelog, setChangelog] = useState<{ version: string; notes: string } | null>(null);
   const changelogCheckedRef = useRef(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -141,7 +142,27 @@ export default function App() {
     void api.installInfo().then((next) => {
       if (!cancelled) setInstall(next);
     });
-    void api.appVersion().then(setVersion).catch(() => setVersion(""));
+    void api
+      .appVersion()
+      .catch(() => "")
+      .then((current) => {
+        if (cancelled) return;
+        setVersion(current);
+        return api
+          .updateFailure()
+          .then((failure) => {
+            if (cancelled) return;
+            // A marker for the version that is already installed is stale
+            // (for example, the player installed the update by hand): hide
+            // the dialog and clear the marker.
+            if (failure && failure.version === current) {
+              void api.clearUpdateFailure().catch(() => undefined);
+              return;
+            }
+            setUpdateFailure(failure);
+          })
+          .catch(() => undefined);
+      });
     void loadLog();
     void api.diagnose().then(setDiagnosis).catch(() => setDiagnosis(null));
     return () => {
@@ -488,6 +509,12 @@ export default function App() {
     }
   };
 
+  // Clear the failed-install marker only after the player closes the dialog.
+  const dismissUpdateFailure = () => {
+    setUpdateFailure(null);
+    void api.clearUpdateFailure().catch(() => undefined);
+  };
+
   const backupGameFiles = async (): Promise<RepairFileOutcome> => {
     setFileRepairBusy(true);
     try {
@@ -552,23 +579,24 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boot]);
 
-  // Leave the check screen as soon as the version check has an answer.
+  // Leave the check screen when the version check has an answer. A failed
+  // check stays on the screen so the player can retry or skip.
   useEffect(() => {
     if (boot !== "check") return;
-    if (
-      update.status === "up-to-date" ||
-      update.status === "available" ||
-      update.status === "error"
-    ) {
+    if (update.status === "up-to-date" || update.status === "available") {
       setBoot("app");
     }
   }, [boot, update.status]);
 
   // Show the new-version alert as soon as the app opens with an update ready.
+  // Wait while the failed-install dialog is open so two dialogs do not stack.
   useEffect(() => {
-    if (boot === "app" && update.status === "available") setUpdateAlertOpen(true);
-    else if (update.status !== "available") setUpdateAlertOpen(false);
-  }, [boot, update.status]);
+    if (boot === "app" && update.status === "available" && !updateFailure) {
+      setUpdateAlertOpen(true);
+    } else if (update.status !== "available") {
+      setUpdateAlertOpen(false);
+    }
+  }, [boot, update.status, updateFailure]);
 
   // After a self-update the version changes: show that release's notes once.
   // Use only an up-to-date answer, because its notes belong to the running
@@ -762,7 +790,14 @@ export default function App() {
 
         {boot === "check" ? (
           <main className="flex min-h-0 flex-1 flex-col">
-            <UpdateScreen t={t} stage="checking" percent={0} />
+            <UpdateScreen
+              t={t}
+              stage="checking"
+              percent={0}
+              error={update.status === "error" ? updateErrorDetail : null}
+              onRetry={() => void checkUpdate()}
+              onSkip={() => setBoot("app")}
+            />
           </main>
         ) : null}
 
@@ -876,6 +911,51 @@ export default function App() {
             </motion.div>
           ) : null}
         </AnimatePresence>
+
+        <Dialog
+          open={updateFailure !== null && boot === "app"}
+          onOpenChange={(open) => {
+            if (!open) dismissUpdateFailure();
+          }}
+        >
+          <DialogContent
+            className="rounded-2xl shadow-xl sm:max-w-lg"
+            closeLabel={t.closeDialog}
+          >
+            <DialogHeader>
+              <DialogTitle>{t.updateFailed}</DialogTitle>
+              <DialogDescription>
+                {updateFailure
+                  ? t.updateRolledBack.replace("{version}", updateFailure.version)
+                  : null}
+              </DialogDescription>
+            </DialogHeader>
+            {updateFailure ? (
+              <p className="text-[11.5px] text-foreground/60">
+                {t.updateExitCode.replace("{n}", String(updateFailure.code))}
+              </p>
+            ) : null}
+            <DialogFooter>
+              <Button
+                variant="outline"
+                className="rounded-lg"
+                onClick={dismissUpdateFailure}
+              >
+                {t.closeDialog}
+              </Button>
+              <Button
+                className="rounded-lg"
+                onClick={() => {
+                  dismissUpdateFailure();
+                  // An update that is already known opens its alert without a new check.
+                  if (update.status !== "available") void checkUpdate();
+                }}
+              >
+                {t.retry}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         <Dialog open={updateAlertOpen} onOpenChange={setUpdateAlertOpen}>
           <DialogContent

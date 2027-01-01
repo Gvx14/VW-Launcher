@@ -353,6 +353,7 @@ async fn update_install(app: tauri::AppHandle) -> CommandResult<()> {
         },
     );
 
+    let latest = release.info.latest.clone();
     let dir = config::dir().join("update");
     let handle = app.clone();
     let downloaded = tauri::async_runtime::spawn_blocking(move || {
@@ -410,7 +411,7 @@ async fn update_install(app: tauri::AppHandle) -> CommandResult<()> {
             total: 0,
         },
     );
-    launch_installer(&installer).map_err(|error| error.to_string())?;
+    launch_installer(&installer, &latest).map_err(|error| error.to_string())?;
     // Let the UI paint the installing state before the app closes.
     let _ = tauri::async_runtime::spawn_blocking(|| {
         std::thread::sleep(std::time::Duration::from_millis(1200));
@@ -420,29 +421,110 @@ async fn update_install(app: tauri::AppHandle) -> CommandResult<()> {
     Ok(())
 }
 
+#[derive(Serialize)]
+struct UpdateFailure {
+    version: String,
+    code: i32,
+}
+
+/// Parse the `version|code` marker written by the update script.
+fn parse_update_failure(text: &str) -> Option<UpdateFailure> {
+    let (version, code) = text.trim().split_once('|')?;
+    let version = version.trim();
+    if version.is_empty()
+        || !version
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+    {
+        return None;
+    }
+    let code = code.trim().parse::<i32>().ok()?;
+    Some(UpdateFailure {
+        version: version.to_string(),
+        code,
+    })
+}
+
+/// Read the marker that the update script writes when an install fails.
+/// Reading keeps a valid file, so a repeated call or a closed app does not lose it.
+/// A malformed or unreadable marker is removed so it does not stay behind.
+fn read_update_failure(path: &std::path::Path) -> Option<UpdateFailure> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => {
+            let failure = parse_update_failure(&text);
+            if failure.is_none() {
+                let _ = std::fs::remove_file(path);
+            }
+            failure
+        }
+        Err(error) => {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                let _ = std::fs::remove_file(path);
+            }
+            None
+        }
+    }
+}
+
+#[tauri::command]
+fn update_failure() -> Option<UpdateFailure> {
+    read_update_failure(&config::dir().join("update_failed.txt"))
+}
+
+/// Remove the marker after the player closes the dialog or tries again.
+#[tauri::command]
+fn clear_update_failure() {
+    let path = config::dir().join("update_failed.txt");
+    let _ = std::fs::remove_file(&path);
+}
+
 #[cfg(target_os = "windows")]
-fn launch_installer(path: &std::path::Path) -> CommandResult<()> {
-    let app_exe = std::env::current_exe().map_err(|error| error.to_string())?;
+fn update_script(
+    pid: u32,
+    app: &std::path::Path,
+    marker: &std::path::Path,
+    version: &str,
+    inst: &std::path::Path,
+) -> String {
     // Wait for this process to exit, back up the current exe, run the installer,
     // and restore the backup if it fails so a bad update cannot brick the app.
-    let script = format!(
+    // On failure: restore, delete the backup and downloaded setup files, write a
+    // marker so the restored app can tell the user, then relaunch the app.
+    format!(
         "Wait-Process -Id {pid} -Timeout 30 -ErrorAction SilentlyContinue; \
-         $app='{app}'; $bak=\"$app.bak\"; \
+         $app='{app}'; $bak=\"$app.bak\"; $marker='{marker}'; $ver='{version}'; $code=-1; \
          if (Test-Path $app) {{ Copy-Item $app $bak -Force }}; \
-         $p = Start-Process -FilePath '{inst}' -ArgumentList '/VERYSILENT /NORESTART' -Wait -PassThru; \
-         if ($p.ExitCode -ne 0 -or -not (Test-Path $app)) {{ \
-             if (Test-Path $bak) {{ Copy-Item $bak $app -Force }}; \
-             Start-Process -FilePath $app \
-         }} else {{ \
-             if (Test-Path $bak) {{ Remove-Item $bak -Force }}; \
+         try {{ \
+             $p = Start-Process -FilePath '{inst}' -ArgumentList '/VERYSILENT /NORESTART' -Wait -PassThru -ErrorAction Stop; \
+             $code = $p.ExitCode; \
+             if ($p.ExitCode -ne 0 -or -not (Test-Path $app)) {{ \
+                 if ($code -eq 0) {{ $code = -1 }}; \
+                 throw 'install failed' \
+             }}; \
+             if (Test-Path $bak) {{ Remove-Item $bak -Force -ErrorAction SilentlyContinue }}; \
+             if (Test-Path $marker) {{ Remove-Item $marker -Force -ErrorAction SilentlyContinue }} \
+         }} catch {{ \
+             if ($code -eq 0) {{ $code = -1 }}; \
+             if (Test-Path $bak) {{ try {{ Copy-Item $bak $app -Force -ErrorAction Stop; Remove-Item $bak -Force -ErrorAction SilentlyContinue }} catch {{}} }}; \
+             Set-Content -LiteralPath $marker -Value (\"{{0}}|{{1}}\" -f $ver, $code) -Encoding ASCII -ErrorAction SilentlyContinue \
+         }} finally {{ \
              Get-ChildItem -Path (Split-Path -Parent '{inst}') -Filter '*-setup.exe' -File | Remove-Item -Force -ErrorAction SilentlyContinue; \
              Start-Sleep -Seconds 2; \
-             if (-not (Get-Process -Name 'vw-launcher' -ErrorAction SilentlyContinue)) {{ Start-Process -FilePath $app }} \
+             if (-not (Get-Process -Name 'vw-launcher' -ErrorAction SilentlyContinue)) {{ Start-Process -FilePath $app -ErrorAction SilentlyContinue }} \
          }}",
-        pid = std::process::id(),
-        app = app_exe.display().to_string().replace('\'', "''"),
-        inst = path.display().to_string().replace('\'', "''")
-    );
+        pid = pid,
+        app = app.display().to_string().replace('\'', "''"),
+        marker = marker.display().to_string().replace('\'', "''"),
+        version = version.replace('\'', "''"),
+        inst = inst.display().to_string().replace('\'', "''")
+    )
+}
+
+#[cfg(target_os = "windows")]
+fn launch_installer(path: &std::path::Path, version: &str) -> CommandResult<()> {
+    let app_exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    let marker = config::dir().join("update_failed.txt");
+    let script = update_script(std::process::id(), &app_exe, &marker, version, path);
     std::process::Command::new("powershell")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
         .stdin(std::process::Stdio::null())
@@ -453,8 +535,114 @@ fn launch_installer(path: &std::path::Path) -> CommandResult<()> {
         .map_err(|error| error.to_string())
 }
 
+#[cfg(test)]
+mod update_failure_tests {
+    use super::{parse_update_failure, read_update_failure};
+    use std::path::PathBuf;
+
+    fn temp_marker(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("vw-update-failure-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        dir.join(name)
+    }
+
+    #[test]
+    fn valid_marker_is_kept() {
+        let path = temp_marker("valid.txt");
+        std::fs::write(&path, "1.2.6|5\n").unwrap();
+        let failure = read_update_failure(&path).expect("valid marker");
+        assert_eq!(failure.version, "1.2.6");
+        assert_eq!(failure.code, 5);
+        assert!(path.exists(), "valid marker must stay");
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn malformed_or_empty_version_markers_are_removed() {
+        for (i, content) in ["", "|5", "1.2.6|", "1.2.6|abc", "garbage", "bad version|5"]
+            .iter()
+            .enumerate()
+        {
+            let path = temp_marker(&format!("bad-{i}.txt"));
+            std::fs::write(&path, content).unwrap();
+            assert!(read_update_failure(&path).is_none(), "content: {content:?}");
+            assert!(!path.exists(), "marker must be removed for {content:?}");
+        }
+    }
+
+    #[test]
+    fn non_utf8_marker_is_removed() {
+        let path = temp_marker("binary.txt");
+        std::fs::write(&path, [0xff, 0xfe, 0x00]).unwrap();
+        assert!(read_update_failure(&path).is_none());
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn missing_marker_is_fine() {
+        let path = temp_marker("missing.txt");
+        let _ = std::fs::remove_file(&path);
+        assert!(read_update_failure(&path).is_none());
+        assert!(parse_update_failure("1.2.6|0").is_some());
+    }
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod update_script_tests {
+    use super::update_script;
+    use std::path::Path;
+
+    #[test]
+    fn failure_path_restores_then_removes_backup_setup_and_writes_marker() {
+        let script = update_script(
+            42,
+            Path::new("C:/Apps/vw-launcher.exe"),
+            Path::new("C:/Data/update_failed.txt"),
+            "1.2.6",
+            Path::new("C:/Data/update/VW.Launcher_1.2.6_x64-setup.exe"),
+        );
+        assert!(script.contains("Wait-Process -Id 42"));
+        assert!(script.contains("$app='C:/Apps/vw-launcher.exe'"));
+        assert!(script.contains("$marker='C:/Data/update_failed.txt'"));
+        let catch_start = script.find("} catch {").expect("catch block");
+        let finally_start = script.find("} finally {").expect("finally block");
+        let catch = &script[catch_start..finally_start];
+        let finally = &script[finally_start..];
+        let restore = catch
+            .find("Copy-Item $bak $app -Force -ErrorAction Stop; Remove-Item $bak -Force")
+            .expect("restore then remove backup");
+        let marker = catch.find("Set-Content -LiteralPath $marker").expect("write marker");
+        assert!(restore < marker);
+        let setup = finally
+            .find("Get-ChildItem -Path (Split-Path -Parent 'C:/Data/update/VW.Launcher_1.2.6_x64-setup.exe') -Filter '*-setup.exe' -File | Remove-Item -Force")
+            .expect("remove setup files in finally");
+        let sleep = finally.find("Start-Sleep -Seconds 2").expect("sleep in finally");
+        assert!(setup < sleep);
+        // Setup cleanup must appear exactly once and only in finally.
+        assert_eq!(
+            script.matches("Get-ChildItem -Path (Split-Path -Parent").count(),
+            1
+        );
+        assert!(!catch.contains("Get-ChildItem"));
+    }
+
+    #[test]
+    fn single_quotes_in_paths_are_escaped() {
+        let script = update_script(
+            7,
+            Path::new("C:/O'Brien/vw-launcher.exe"),
+            Path::new("C:/O'Brien/update_failed.txt"),
+            "1.2.6",
+            Path::new("C:/O'Brien/update/setup.exe"),
+        );
+        assert!(script.contains("$app='C:/O''Brien/vw-launcher.exe'"));
+        assert!(script.contains("$marker='C:/O''Brien/update_failed.txt'"));
+        assert!(script.contains("Split-Path -Parent 'C:/O''Brien/update/setup.exe'"));
+    }
+}
+
 #[cfg(not(target_os = "windows"))]
-fn launch_installer(_path: &std::path::Path) -> CommandResult<()> {
+fn launch_installer(_path: &std::path::Path, _version: &str) -> CommandResult<()> {
     Err("self-update is only supported on Windows".to_string())
 }
 
@@ -475,6 +663,8 @@ pub fn run() {
             server_status,
             update_check,
             update_install,
+            update_failure,
+            clear_update_failure,
             refresh_manifest,
             get_settings,
             set_language,
